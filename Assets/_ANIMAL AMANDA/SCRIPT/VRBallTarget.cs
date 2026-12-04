@@ -5,7 +5,18 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 [RequireComponent(typeof(XRGrabInteractable))]
 public class VRBallTarget : MonoBehaviour
 {
+    public enum BallOwner
+    {
+        DogOnly,
+        CatOnly,
+        Both
+    }
+
+    [Header("Target Hewan")]
+    [Tooltip("Pilih hewan mana yang mendeteksi bola ini (DogOnly = khusus anjing, CatOnly = khusus kucing, Both = keduanya)")]
+    public BallOwner targetAnimal = BallOwner.DogOnly;
     public DogController dogAI;
+    public CatController catAI;
     [Tooltip("Pengali kekuatan lemparan bola")]
     public float throwMultiplier = 1.5f;
     [Tooltip("Kecepatan minimal (m/s) agar dianggap lemparan; jika lebih pelan dari ini dianggap dijatuhkan (drop)")]
@@ -31,8 +42,11 @@ public class VRBallTarget : MonoBehaviour
         grabInteractable = GetComponent<XRGrabInteractable>();
         rb = GetComponent<Rigidbody>();
 
-        if (dogAI == null)
+        if (targetAnimal != BallOwner.CatOnly && dogAI == null)
             dogAI = FindFirstObjectByType<DogController>();
+
+        if (targetAnimal != BallOwner.DogOnly && catAI == null)
+            catAI = FindFirstObjectByType<CatController>();
     }
 
     void Start()
@@ -62,7 +76,7 @@ public class VRBallTarget : MonoBehaviour
             lastHandPos = currentHandTransform.position;
         }
 
-        bool isCarriedByDog = dogAI != null && dogAI.IsCarryingBall;
+        bool isCarriedByDog = targetAnimal != BallOwner.CatOnly && dogAI != null && dogAI.IsCarryingBall;
         if (!grabInteractable.isSelected && !isCarriedByDog && transform.position.y < fallThresholdY)
         {
             RespawnBall();
@@ -71,6 +85,8 @@ public class VRBallTarget : MonoBehaviour
 
     public void RespawnBall()
     {
+        Vector3 lostPosition = transform.position;
+
         transform.SetParent(null);
         transform.position = customRespawnPoint != null ? customRespawnPoint.position : initialPosition;
         transform.rotation = customRespawnPoint != null ? customRespawnPoint.rotation : initialRotation;
@@ -83,9 +99,14 @@ public class VRBallTarget : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
         }
 
-        if (dogAI != null)
+        if (targetAnimal != BallOwner.CatOnly && dogAI != null)
         {
-            dogAI.OnBallDropped();
+            dogAI.OnBallLost(lostPosition);
+        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI != null)
+        {
+            catAI.OnBallLost();
         }
     }
 
@@ -96,9 +117,14 @@ public class VRBallTarget : MonoBehaviour
         lastHandPos = currentHandTransform.position;
         trackedHandVelocity = Vector3.zero;
 
-        if (dogAI != null)
+        if (targetAnimal != BallOwner.CatOnly && dogAI != null)
         {
             dogAI.OnBallGrabbedByPlayer(transform);
+        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI != null)
+        {
+            catAI.OnBallGrabbedByPlayer(transform);
         }
     }
 
@@ -122,7 +148,7 @@ public class VRBallTarget : MonoBehaviour
 
         currentHandTransform = null;
 
-        if (dogAI != null)
+        if (targetAnimal != BallOwner.CatOnly && dogAI != null)
         {
             // Jika dilepas tanpa ayunan/kecepatan (sekadar di-drop), anjing tidak akan mengejar
             if (releaseSpeed >= minThrowSpeed)
@@ -133,6 +159,11 @@ public class VRBallTarget : MonoBehaviour
             {
                 dogAI.OnBallDropped();
             }
+        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI != null && releaseSpeed >= minThrowSpeed)
+        {
+            catAI.OnBallThrown(transform);
         }
     }
 }
