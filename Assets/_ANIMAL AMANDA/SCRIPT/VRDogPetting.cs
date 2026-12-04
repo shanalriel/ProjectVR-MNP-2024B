@@ -177,7 +177,7 @@ public class VRDogPetting : MonoBehaviour
         {
             if (activelyPetted && !heartParticles.isPlaying)
             {
-                heartParticles.Play();
+                heartParticles.Play(true);
             }
             else if (!activelyPetted && heartParticles.isPlaying)
             {

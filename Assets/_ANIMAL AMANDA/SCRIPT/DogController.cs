@@ -9,6 +9,12 @@ public class DogController : MonoBehaviour
     public Transform[] waypoints;
     [Tooltip("ID animasi tiap titik (0 = Idle biasa, 1 = Animasi 1, 2 = Animasi 2, dst.)")]
     public int[] waypointIdleTypes;
+    [Tooltip("Daftar ID animasi idle acak yang diputar terlebih dahulu saat berhenti di titik waypoint sebelum masuk ke Breathing Idle utama (1 = Sit, 2 = Wiggle, 5 = Bark Variation)")]
+    public int[] randomWaypointIdleTypes = new int[] { 1, 2, 5 };
+    [Tooltip("Jumlah putaran animasi idle acak sebelum melanjutkan ke Breathing Idle utama")]
+    public int randomIdleLoopsBeforeBreathing = 1;
+    [Tooltip("Durasi minimal (detik) anjing diam memainkan Breathing Idle utama setelah animasi idle acak selesai")]
+    public float minBreathingIdleTime = 1.5f;
     [Tooltip("Centang jika animasi ingin di-loop terus selama Wait Time; kosongkan jika ingin memakai jumlah putaran manual di bawah")]
     public bool[] waypointLoopIdle;
     [Tooltip("Jumlah putaran manual (1 = 1x, 2 = 2x, dst.) jika Waypoint Loop Idle tidak dicentang")]
@@ -26,6 +32,8 @@ public class DogController : MonoBehaviour
     public float sleepDuration = 15f;
 
     [Header("Interaksi Bola & Player VR")]
+    [Tooltip("Bola khusus yang dideteksi oleh anjing (jika diisi, bola lain akan diabaikan)")]
+    public Transform dedicatedBall;
     public Transform targetObject;
     [Tooltip("Jarak minimal (meter) bola dari PLAYER agar dikejar; jika bola jatuh dekat player (< nilai ini), anjing tidak mengejar")]
     public float minDistanceFromPlayer = 2.5f;
@@ -37,10 +45,16 @@ public class DogController : MonoBehaviour
     public float dropDistanceFromPlayer = 1.2f;
     [Tooltip("Jarak berhenti anjing di depan player saat player mengangkat bola dari tanah")]
     public float waitDistanceFromPlayer = 1.5f;
+    [Tooltip("Jarak maksimal (meter) anjing mau menghampiri player saat bola hanya diangkat/dipegang; jika lebih jauh dari ini anjing tidak mendekat")]
+    public float maxHeldBallApproachDistance = 5f;
     [Tooltip("ID animasi saat anjing diam menyerahkan bola di mulutnya (1 = Duduk, 3 = Holding Ball)")]
     public int deliverBallIdleType = 3;
     [Tooltip("ID animasi saat anjing menghampiri & menunggu player yang mengangkat bola (2 = Standing)")]
     public int holdingBallIdleType = 2;
+    [Tooltip("ID animasi saat bola yang dilempar terlalu jauh atau tidak ditemukan (8 = Sad Idle)")]
+    public int sadIdleType = 8;
+    [Tooltip("Durasi animasi Sad Idle (detik) saat bola terlalu jauh atau tidak ditemukan")]
+    public float sadIdleDuration = 3.0f;
     [HideInInspector] public bool isHeldByPlayer = false;
     public bool IsCarryingBall => isCarryingBall;
 
@@ -54,28 +68,58 @@ public class DogController : MonoBehaviour
     public float maxEatDuration = 10f;
     [Tooltip("ID animasi saat anjing menunggu bowl diisi penuh (0 = Idle biasa, 1 = Duduk, dst.)")]
     public int waitingFoodIdleType = 0;
+    [Tooltip("Durasi jeda diam (detik) setelah selesai makan sebelum berjalan lagi")]
+    public float postEatWaitTime = 3f;
+    [Tooltip("ID animasi saat anjing diam setelah selesai makan (0 = Idle biasa, 1 = Duduk, 2 = Standing, dst.)")]
+    public int postEatIdleType = 0;
     [Tooltip("Jeda waktu minimum (detik) sebelum anjing lapar kembali (180 = 3 menit)")]
     public float minHungerCooldown = 180f;
-    [Tooltip("Jeda waktu maksimum (detik) sebelum anjing lapar kembali (300 = 5 menit)")]
-    public float maxHungerCooldown = 300f;
+    [Tooltip("Jeda waktu maksimum (detik) sebelum anjing lapar kembali (200 = ~3 menit)")]
+    public float maxHungerCooldown = 200f;
+    [Tooltip("ID animasi saat anjing benar-benar lapar dan menghampiri player (7 = Dog Bark Look Up)")]
+    public int barkUpLookIdleType = 7;
+    [Tooltip("Jarak berhenti anjing di depan player saat meminta makan (lapar)")]
+    public float hungryBegStopDistance = 1.6f;
 
     [Header("Interaksi Elus (Petting)")]
-    [Tooltip("ID animasi saat anjing dielus (0 = Idle biasa, 1 = Duduk, dst.)")]
-    public int petIdleType = 1;
+    [Tooltip("ID animasi saat anjing dielus (0 = Idle biasa, 1 = Duduk, 4 = Pet_Idle, dst.)")]
+    public int petIdleType = 4;
     [Tooltip("Waktu jeda diam (detik) setelah selesai dielus sebelum berjalan lagi")]
     public float postPetWaitTime = 1.5f;
 
     [Header("Interaksi Whistle (Panggil Anjing)")]
+    [Tooltip("ID animasi alert yang langsung diputar saat peluit/tombol 1 ditekan (6 = Alert Begin -> Alert Loop)")]
+    public int whistleAlertIdleType = 6;
+    [Tooltip("Durasi animasi alert (detik) sebelum anjing berlari mendekati pemain")]
+    public float whistleAlertDuration = 4f;
+    [Tooltip("Centang jika setelah animasi alert selesai, anjing akan berlari mendekati pemain")]
+    public bool approachPlayerAfterAlert = true;
     [Tooltip("Jarak berhenti anjing di depan pemain saat dipanggil")]
     public float whistleStopDistance = 1.5f;
     [Tooltip("Durasi anjing diam di depan pemain setelah dipanggil (detik)")]
     public float whistleWaitDuration = 5f;
-    [Tooltip("ID animasi saat anjing diam setelah dipanggil (0 = Idle biasa, 1 = Duduk, dst.)")]
+    [Tooltip("ID animasi saat anjing diam di depan pemain setelah mendekat (0 = Breathing, 1 = Duduk, 6 = Alert)")]
     public int whistleIdleType = 1;
 
     [Header("Pengaturan Kecepatan")]
     public float walkSpeed = 1.5f;
     public float runSpeed = 4.5f;
+
+    [Header("Transisi Bangun Tidur & Kencing (Pee)")]
+    [Tooltip("Durasi maksimal animasi bangun tidur (Laydown terbalik) sebelum anjing berjalan atau kencing")]
+    public float getupDuration = 4.75f;
+    [Tooltip("ID animasi saat anjing kencing (9 = DOG_PEE_FIX)")]
+    public int peeIdleType = 9;
+    [Tooltip("Centang jika anjing akan kencing secara otomatis setelah bangun tidur")]
+    public bool peeAfterWakeUp = true;
+    [Tooltip("Centang jika anjing juga kencing secara berkala setelah jeda waktu tertentu")]
+    public bool enablePeriodicPee = true;
+    [Tooltip("Jeda waktu minimum (detik) antar kencing berkala")]
+    public float minPeeInterval = 120f;
+    [Tooltip("Jeda waktu maksimum (detik) antar kencing berkala")]
+    public float maxPeeInterval = 180f;
+    [Tooltip("Durasi animasi kencing (detik)")]
+    public float peeDuration = 9.33f;
 
     [Header("Pengaturan Delay Cadangan (Jika Wait Time Titik = 0)")]
     public float minWaitTime = 2f;
@@ -88,6 +132,8 @@ public class DogController : MonoBehaviour
     private int currentIdleType = 0;
     private float waitTimer = 0f;
     private bool isWaiting = false;
+    private bool isPlayingRandomWaypointIdle = false;
+    private int lastRandomIdleType = -1;
     private bool currentContinuousLoop = false;
     private int currentIdleLoopCount = 1;
     private bool enteredIdleAnimState = false;
@@ -97,15 +143,29 @@ public class DogController : MonoBehaviour
     private bool pendingSleepAfterWait = false;
     private bool isSleeping = false;
     private float sleepTimer = 0f;
+    private bool isWakingUpFromSleep = false;
+    private float wakeupTimer = 0f;
+    private bool enteredGetupState = false;
+    private bool pendingPeeAfterWakeUp = false;
+    private bool isPeeing = false;
+    private float peeTimer = 0f;
+    private float nextPeeTimer = 0f;
 
     private bool isChasing = false;
     private bool isCarryingBall = false;
+    private bool wasApproachingHeldBall = false;
     private Transform carriedBall;
     private XRGrabInteractable carriedBallGrab;
     private float pickupCooldownTimer = 0f;
     private float throwDetectionTimer = 0f;
+    private float chaseTimeoutTimer = 0f;
+    private bool isSadIdle = false;
+    private float sadIdleTimer = 0f;
+    private Vector3 sadLookTarget = Vector3.zero;
 
     private bool isHungry = true;
+    private bool isBeggingForFood = false;
+    private float hungryBegDelayTimer = 0f;
     private float hungerTimer = 0f;
     private bool isApproachingBowl = false;
     private bool isEating = false;
@@ -116,6 +176,8 @@ public class DogController : MonoBehaviour
     private bool wasBeingPetted = false;
 
     private bool isCalledByWhistle = false;
+    private bool isAlertingOnWhistle = false;
+    private float whistleAlertTimer = 0f;
     private bool isWaitingAtWhistle = false;
     private float whistleTimer = 0f;
 
@@ -134,6 +196,9 @@ public class DogController : MonoBehaviour
             foodBowl = FindFirstObjectByType<VRFoodBowl>();
 
         isHungry = true;
+        isBeggingForFood = false;
+        hungryBegDelayTimer = Random.Range(minHungerCooldown, maxHungerCooldown);
+        nextPeeTimer = Random.Range(minPeeInterval, maxPeeInterval);
 
         if (agent != null && agent.isOnNavMesh && waypoints != null && waypoints.Length > 0)
         {
@@ -144,8 +209,10 @@ public class DogController : MonoBehaviour
     public void SetBeingPetted(bool petted)
     {
         isBeingPetted = petted;
-        if (petted && isSleeping)
+        if (petted)
         {
+            isSadIdle = false;
+            isPlayingRandomWaypointIdle = false;
             WakeUpFromSleep();
         }
     }
@@ -155,17 +222,31 @@ public class DogController : MonoBehaviour
         if (isCarryingBall || isEating || isHeldByPlayer) return;
 
         WakeUpFromSleep();
+        isSadIdle = false;
+        isPlayingRandomWaypointIdle = false;
         isCalledByWhistle = true;
+        isAlertingOnWhistle = true;
+        whistleAlertTimer = whistleAlertDuration > 0f ? whistleAlertDuration : 3.5f;
         isWaitingAtWhistle = false;
-        isWaiting = false;
+        isWaiting = true;
+        isChasing = false;
         currentContinuousLoop = false;
         currentIdleLoopCount = 1;
-        currentIdleType = 0;
+        currentIdleType = whistleAlertIdleType;
+
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+        }
     }
 
     public void OnBallGrabbedByPlayer(Transform ball = null)
     {
-        WakeUpFromSleep();
+        if (dedicatedBall != null && ball != null && ball != dedicatedBall)
+        {
+            return;
+        }
 
         if (isCarryingBall)
         {
@@ -176,9 +257,18 @@ public class DogController : MonoBehaviour
             return;
         }
 
+        // Tetap tidur jika sedang dalam mode tidur; jangan bangun saat player mengambil bola
+        if (isSleeping)
+        {
+            return;
+        }
+
         isHeldByPlayer = true;
         isChasing = false;
+        isSadIdle = false;
+        isPlayingRandomWaypointIdle = false;
         isCalledByWhistle = false;
+        isAlertingOnWhistle = false;
         isWaitingAtWhistle = false;
         if (ball != null)
         {
@@ -190,19 +280,45 @@ public class DogController : MonoBehaviour
     {
         isHeldByPlayer = false;
         isChasing = false;
-        isWaiting = false;
-        currentIdleType = 0;
+        wasApproachingHeldBall = false;
         targetObject = null;
+        if (isSleeping) return;
 
-        if (!isSleeping && agent != null && agent.isOnNavMesh)
+        isWaiting = false;
+        isPlayingRandomWaypointIdle = false;
+        currentIdleType = 0;
+
+        if (agent != null && agent.isOnNavMesh)
         {
             agent.speed = walkSpeed;
             MoveToCurrentWaypoint();
         }
     }
 
+    public void OnBallLost(Vector3 lastKnownPosition)
+    {
+        if (targetObject == null)
+        {
+            OnBallDropped();
+            return;
+        }
+        if (isSleeping || isCarryingBall || isHeldByPlayer || isEating) return;
+        TriggerSadIdle(lastKnownPosition);
+    }
+
     public void OnBallThrown(Transform ball)
     {
+        if (dedicatedBall != null && ball != dedicatedBall)
+        {
+            return;
+        }
+
+        // Jika tidur memiliki durasi waktu (sleepDuration > 0), tetap tidur sampai waktunya habis
+        if (isSleeping && sleepDuration > 0f)
+        {
+            return;
+        }
+
         WakeUpFromSleep();
 
         if (isCarryingBall)
@@ -211,9 +327,13 @@ public class DogController : MonoBehaviour
         }
         isHeldByPlayer = false;
         isChasing = false;
+        wasApproachingHeldBall = false;
+        isSadIdle = false;
+        isPlayingRandomWaypointIdle = false;
         targetObject = ball;
         pickupCooldownTimer = 0.8f;
         throwDetectionTimer = 3.5f;
+        chaseTimeoutTimer = 10f;
     }
 
     public void NotifyFoodPouring(Transform bowlTransform, VRFoodBowl bowlScript)
@@ -225,6 +345,9 @@ public class DogController : MonoBehaviour
         if (!isHungry || isCarryingBall || isEating) return;
 
         WakeUpFromSleep();
+        isSadIdle = false;
+        isPlayingRandomWaypointIdle = false;
+        isBeggingForFood = false;
         isApproachingBowl = true;
     }
 
@@ -233,11 +356,17 @@ public class DogController : MonoBehaviour
         if (!isHungry || isCarryingBall || isEating) return;
 
         WakeUpFromSleep();
+        isSadIdle = false;
+        isPlayingRandomWaypointIdle = false;
+        isBeggingForFood = false;
         isApproachingBowl = true;
     }
 
     void WakeUpFromSleep()
     {
+        isWakingUpFromSleep = false;
+        pendingPeeAfterWakeUp = false;
+        isPeeing = false;
         if (!isSleeping) return;
         isSleeping = false;
         isWaiting = false;
@@ -247,6 +376,11 @@ public class DogController : MonoBehaviour
     void Update()
     {
         if (agent == null || !agent.isOnNavMesh) return;
+
+        if (enablePeriodicPee && !isPeeing && !isSleeping && !isWakingUpFromSleep)
+        {
+            nextPeeTimer -= Time.deltaTime;
+        }
 
         if (!isHungry)
         {
@@ -259,6 +393,29 @@ public class DogController : MonoBehaviour
                 {
                     WakeUpFromSleep();
                     isApproachingBowl = true;
+                    isBeggingForFood = false;
+                }
+                else
+                {
+                    WakeUpFromSleep();
+                    isBeggingForFood = true;
+                }
+            }
+        }
+        else if (!isBeggingForFood && !isEating && !isApproachingBowl)
+        {
+            hungryBegDelayTimer -= Time.deltaTime;
+            if (hungryBegDelayTimer <= 0f)
+            {
+                if (foodBowl != null && foodBowl.currentFill > 0f)
+                {
+                    WakeUpFromSleep();
+                    isApproachingBowl = true;
+                }
+                else
+                {
+                    WakeUpFromSleep();
+                    isBeggingForFood = true;
                 }
             }
         }
@@ -271,17 +428,30 @@ public class DogController : MonoBehaviour
             ReleaseCarriedBallToPlayer();
         }
 
-        if (targetObject != null)
+        bool heldBallInRange = false;
+        if (targetObject != null && isHeldByPlayer)
+        {
+            Vector3 lookTarget = vrPlayer != null ? vrPlayer.position : targetObject.position;
+            Vector3 flatDogPos = new Vector3(transform.position.x, 0f, transform.position.z);
+            Vector3 flatTargetPos = new Vector3(lookTarget.x, 0f, lookTarget.z);
+            float flatDistance = Vector3.Distance(flatDogPos, flatTargetPos);
+            float allowedDistance = wasApproachingHeldBall ? maxHeldBallApproachDistance + 0.8f : maxHeldBallApproachDistance;
+            heldBallInRange = flatDistance <= allowedDistance;
+        }
+
+        if (targetObject != null && (!isHeldByPlayer || heldBallInRange))
         {
             WakeUpFromSleep();
             if (isEating) isEating = false;
             isCalledByWhistle = false;
+            isAlertingOnWhistle = false;
             isWaitingAtWhistle = false;
         }
 
         // 1. MODE MEMBAWA BOLA KEMBALI KE PLAYER VR (BISA SEKALIGUS DI-PETTING DI DEPAN PLAYER)
         if (isCarryingBall && carriedBall != null)
         {
+            wasApproachingHeldBall = false;
             Transform attachTarget = mouthPoint != null ? mouthPoint : transform;
             if (carriedBall.parent != attachTarget)
             {
@@ -341,45 +511,66 @@ public class DogController : MonoBehaviour
             return;
         }
 
-        // 2. MODE SAAT PLAYER MENGANGKAT BOLA DARI TANAH -> ANJING MENGHAMPIRI PLAYER
+        // 2. MODE SAAT PLAYER MENGANGKAT BOLA DARI TANAH -> ANJING MENGHAMPIRI PLAYER (HANYA JIKA TIDAK TERLALU JAUH)
         if (targetObject != null && isHeldByPlayer)
         {
-            Vector3 lookTarget = vrPlayer != null ? vrPlayer.position : targetObject.position;
-            Vector3 flatDogPos = new Vector3(transform.position.x, 0f, transform.position.z);
-            Vector3 flatTargetPos = new Vector3(lookTarget.x, 0f, lookTarget.z);
-            float flatDistance = Vector3.Distance(flatDogPos, flatTargetPos);
-
-            if (flatDistance > waitDistanceFromPlayer)
+            if (heldBallInRange)
             {
-                agent.isStopped = false;
-                isWaiting = false;
-                isChasing = true;
-                currentIdleType = 0;
-                agent.speed = runSpeed;
-                agent.SetDestination(lookTarget);
-            }
-            else
-            {
-                agent.isStopped = true;
-                agent.velocity = Vector3.zero;
-                isChasing = false;
-                isWaiting = true;
-                FaceTarget(lookTarget);
+                wasApproachingHeldBall = true;
+                Vector3 lookTarget = vrPlayer != null ? vrPlayer.position : targetObject.position;
+                Vector3 flatDogPos = new Vector3(transform.position.x, 0f, transform.position.z);
+                Vector3 flatTargetPos = new Vector3(lookTarget.x, 0f, lookTarget.z);
+                float flatDistance = Vector3.Distance(flatDogPos, flatTargetPos);
 
-                if (isBeingPetted)
+                if (flatDistance > waitDistanceFromPlayer)
                 {
-                    currentIdleType = petIdleType;
-                    wasBeingPetted = true;
+                    agent.isStopped = false;
+                    isWaiting = false;
+                    isChasing = true;
+                    currentIdleType = 0;
+                    agent.speed = runSpeed;
+                    agent.SetDestination(lookTarget);
                 }
                 else
                 {
-                    wasBeingPetted = false;
-                    currentIdleType = holdingBallIdleType;
+                    agent.isStopped = true;
+                    agent.velocity = Vector3.zero;
+                    isChasing = false;
+                    isWaiting = true;
+                    FaceTarget(lookTarget);
+
+                    if (isBeingPetted)
+                    {
+                        currentIdleType = petIdleType;
+                        wasBeingPetted = true;
+                    }
+                    else
+                    {
+                        wasBeingPetted = false;
+                        currentIdleType = holdingBallIdleType;
+                    }
+                }
+
+                UpdateAnimation();
+                return;
+            }
+            else if (wasApproachingHeldBall)
+            {
+                wasApproachingHeldBall = false;
+                isWaiting = false;
+                isChasing = false;
+                currentIdleType = 0;
+                if (agent != null && agent.isOnNavMesh)
+                {
+                    agent.isStopped = false;
+                    agent.speed = walkSpeed;
+                    MoveToCurrentWaypoint();
                 }
             }
-
-            UpdateAnimation();
-            return;
+        }
+        else
+        {
+            wasApproachingHeldBall = false;
         }
 
         // 3. MODE MENGEJAR BOLA (HANYA JIKA DILEMPAR MENJAUHI PLAYER & MASUK JANGKAUAN ANJING)
@@ -406,9 +597,9 @@ public class DogController : MonoBehaviour
             }
             else if (isChasing && !withinDogDetection)
             {
-                isChasing = false;
-                targetObject = null;
-                MoveToCurrentWaypoint();
+                TriggerSadIdle(targetObject.position);
+                UpdateAnimation();
+                return;
             }
 
             if (isChasing && targetObject != null)
@@ -418,6 +609,18 @@ public class DogController : MonoBehaviour
                 currentIdleType = 0;
                 agent.speed = runSpeed;
                 agent.SetDestination(targetObject.position);
+
+                chaseTimeoutTimer -= Time.deltaTime;
+                bool pathUnreachable = chaseTimeoutTimer < 9.5f && !agent.pathPending &&
+                    (agent.pathStatus == NavMeshPathStatus.PathInvalid ||
+                    (agent.pathStatus == NavMeshPathStatus.PathPartial && agent.remainingDistance <= agent.stoppingDistance + 0.5f));
+
+                if (pathUnreachable || chaseTimeoutTimer <= 0f)
+                {
+                    TriggerSadIdle(targetObject.position);
+                    UpdateAnimation();
+                    return;
+                }
 
                 if (pickupCooldownTimer <= 0f && distanceDogToBall <= agent.stoppingDistance + 0.5f)
                 {
@@ -432,6 +635,13 @@ public class DogController : MonoBehaviour
                 throwDetectionTimer -= Time.deltaTime;
                 if (throwDetectionTimer <= 0f)
                 {
+                    if (!withinDogDetection)
+                    {
+                        TriggerSadIdle(targetObject.position);
+                        UpdateAnimation();
+                        return;
+                    }
+
                     targetObject = null;
                     MoveToCurrentWaypoint();
                 }
@@ -443,6 +653,7 @@ public class DogController : MonoBehaviour
         {
             WakeUpFromSleep();
             isCalledByWhistle = false;
+            isAlertingOnWhistle = false;
             isWaitingAtWhistle = false;
 
             Vector3 bowlPos = foodBowl.transform.position;
@@ -496,11 +707,25 @@ public class DogController : MonoBehaviour
                     isEating = false;
                     isApproachingBowl = false;
                     isHungry = false;
+                    isBeggingForFood = false;
                     hungerTimer = Random.Range(minHungerCooldown, maxHungerCooldown);
+                    hungryBegDelayTimer = hungerTimer;
 
-                    isWaiting = false;
-                    agent.isStopped = false;
-                    MoveToCurrentWaypoint();
+                    // Berdiam sejenak dengan animasi idle setelah selesai makan
+                    if (postEatWaitTime > 0f)
+                    {
+                        isWaiting = true;
+                        currentContinuousLoop = true;
+                        currentIdleType = postEatIdleType;
+                        waitTimer = postEatWaitTime;
+                    }
+                    else
+                    {
+                        isWaiting = false;
+                        currentIdleType = 0;
+                        agent.isStopped = false;
+                        MoveToCurrentWaypoint();
+                    }
                 }
             }
 
@@ -513,6 +738,7 @@ public class DogController : MonoBehaviour
         {
             WakeUpFromSleep();
             isCalledByWhistle = false;
+            isAlertingOnWhistle = false;
             isWaitingAtWhistle = false;
 
             agent.isStopped = true;
@@ -535,7 +761,7 @@ public class DogController : MonoBehaviour
             waitTimer = postPetWaitTime;
         }
 
-        // 6. MODE DIPANGGIL WHISTLE (MENDEKAT LALU DIAM 5 DETIK)
+        // 6. MODE DIPANGGIL WHISTLE (LANGSUNG ALERT DI TEMPAT LALU MENDEKAT KE PEMAIN)
         if (isCalledByWhistle && vrPlayer != null)
         {
             WakeUpFromSleep();
@@ -543,7 +769,43 @@ public class DogController : MonoBehaviour
             Vector3 flatPlayerPos = new Vector3(vrPlayer.position.x, 0f, vrPlayer.position.z);
             float distToPlayer = Vector3.Distance(flatDogPos, flatPlayerPos);
 
-            if (!isWaitingAtWhistle)
+            if (isAlertingOnWhistle)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+                isChasing = false;
+                isWaiting = true;
+                currentIdleType = whistleAlertIdleType;
+                FaceTarget(vrPlayer.position);
+
+                whistleAlertTimer -= Time.deltaTime;
+                if (whistleAlertTimer <= 0f)
+                {
+                    isAlertingOnWhistle = false;
+                    if (!approachPlayerAfterAlert)
+                    {
+                        isCalledByWhistle = false;
+                        isWaitingAtWhistle = false;
+                        isWaiting = false;
+                        currentIdleType = 0;
+                        agent.isStopped = false;
+                        MoveToCurrentWaypoint();
+                    }
+                    else if (distToPlayer <= whistleStopDistance)
+                    {
+                        isWaitingAtWhistle = true;
+                        whistleTimer = whistleWaitDuration;
+                        currentIdleType = whistleIdleType;
+                    }
+                    else
+                    {
+                        isWaiting = false;
+                        currentIdleType = 0;
+                        agent.isStopped = false;
+                    }
+                }
+            }
+            else if (!isWaitingAtWhistle)
             {
                 if (distToPlayer > whistleStopDistance)
                 {
@@ -579,6 +841,7 @@ public class DogController : MonoBehaviour
                 if (whistleTimer <= 0f)
                 {
                     isCalledByWhistle = false;
+                    isAlertingOnWhistle = false;
                     isWaitingAtWhistle = false;
                     isWaiting = false;
                     currentIdleType = 0;
@@ -591,7 +854,64 @@ public class DogController : MonoBehaviour
             return;
         }
 
-        // 7. MODE TIDUR SETELAH SELESAI LOOP SELURUH WAYPOINT
+        // 7. MODE SAD IDLE (SAAT BOLA TERLALU JAUH ATAU TIDAK DITEMUKAN)
+        if (isSadIdle)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            isChasing = false;
+            isWaiting = true;
+            currentIdleType = sadIdleType;
+            FaceTarget(sadLookTarget);
+
+            sadIdleTimer -= Time.deltaTime;
+            if (sadIdleTimer <= 0f)
+            {
+                isSadIdle = false;
+                isWaiting = false;
+                currentIdleType = 0;
+                agent.isStopped = false;
+                MoveToCurrentWaypoint();
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
+        // 8. MODE LAPAR BERAT -> OTOMATIS MENGHAMPIRI PLAYER DENGAN DOG BARK LOOK UP
+        if (isHungry && isBeggingForFood && vrPlayer != null && (foodBowl == null || !foodBowl.IsFull))
+        {
+            WakeUpFromSleep();
+            Vector3 flatDogPos = new Vector3(transform.position.x, 0f, transform.position.z);
+            Vector3 flatPlayerPos = new Vector3(vrPlayer.position.x, 0f, vrPlayer.position.z);
+            float distToPlayer = Vector3.Distance(flatDogPos, flatPlayerPos);
+
+            if ((!isWaiting && distToPlayer > hungryBegStopDistance) ||
+                (isWaiting && distToPlayer > hungryBegStopDistance + 0.8f))
+            {
+                isWaiting = false;
+                agent.isStopped = false;
+                bool shouldRun = distToPlayer > 4f;
+                isChasing = shouldRun;
+                currentIdleType = 0;
+                agent.speed = shouldRun ? runSpeed : walkSpeed;
+                agent.SetDestination(vrPlayer.position);
+            }
+            else
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+                isChasing = false;
+                isWaiting = true;
+                currentIdleType = barkUpLookIdleType;
+                FaceTarget(vrPlayer.position);
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
+        // 9. MODE TIDUR SETELAH SELESAI LOOP SELURUH WAYPOINT
         if (isSleeping)
         {
             agent.isStopped = true;
@@ -606,6 +926,53 @@ public class DogController : MonoBehaviour
                 if (sleepTimer <= 0f)
                 {
                     isSleeping = false;
+                    isWakingUpFromSleep = true;
+                    wakeupTimer = getupDuration > 0f ? getupDuration : 4.75f;
+                    enteredGetupState = false;
+                    pendingPeeAfterWakeUp = peeAfterWakeUp;
+                }
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
+        // 9b. MODE BANGUN TIDUR (TRANSISI LAYDOWN TERBALIK KE IDLE)
+        if (isWakingUpFromSleep)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            isChasing = false;
+            isWaiting = true;
+            currentIdleType = 0;
+
+            wakeupTimer -= Time.deltaTime;
+            bool finishedGetup = wakeupTimer <= 0f;
+            if (animator != null)
+            {
+                AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+                if (!animator.IsInTransition(0) && stateInfo.IsName("DOG_GETUP_FIX"))
+                {
+                    enteredGetupState = true;
+                }
+                if (enteredGetupState && stateInfo.IsName("DOG_GETUP_FIX") && stateInfo.normalizedTime >= 0.92f)
+                {
+                    finishedGetup = true;
+                }
+            }
+
+            if (finishedGetup)
+            {
+                isWakingUpFromSleep = false;
+                enteredGetupState = false;
+
+                if (pendingPeeAfterWakeUp)
+                {
+                    pendingPeeAfterWakeUp = false;
+                    StartPee();
+                }
+                else
+                {
                     isWaiting = false;
                     if (loopRoute)
                     {
@@ -618,19 +985,53 @@ public class DogController : MonoBehaviour
             return;
         }
 
-        // 8. MODE PATROLI RUTE WAYPOINT
+        // 9c. MODE KENCING (PEE)
+        if (isPeeing)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            isChasing = false;
+            isWaiting = true;
+            currentIdleType = peeIdleType;
+
+            peeTimer -= Time.deltaTime;
+            if (peeTimer <= 0f)
+            {
+                isPeeing = false;
+                isWaiting = false;
+                currentIdleType = 0;
+                nextPeeTimer = Random.Range(minPeeInterval, maxPeeInterval);
+                agent.isStopped = false;
+                if (loopRoute)
+                {
+                    MoveToCurrentWaypoint();
+                }
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
+        // 10. MODE PATROLI RUTE WAYPOINT
+        if (enablePeriodicPee && nextPeeTimer <= 0f && !isWaiting && !pendingSleepAfterWait)
+        {
+            StartPee();
+            UpdateAnimation();
+            return;
+        }
+
         agent.isStopped = false;
         isChasing = false;
         agent.speed = walkSpeed;
 
         if (isWaiting)
         {
-            if (currentIdleType > 0 && !currentContinuousLoop && animator != null)
+            if (isPlayingRandomWaypointIdle && currentIdleType > 0 && animator != null)
             {
                 idleAnimSafetyTimer -= Time.deltaTime;
                 AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
-                if (!animator.IsInTransition(0) && !stateInfo.IsName("Dog_001_walk") && !stateInfo.IsName("Run"))
+                if (!animator.IsInTransition(0) && IsMatchingIdleState(stateInfo, currentIdleType))
                 {
                     enteredIdleAnimState = true;
                 }
@@ -638,8 +1039,10 @@ public class DogController : MonoBehaviour
                 float targetNormalizedTime = currentIdleLoopCount - 0.05f;
                 if ((enteredIdleAnimState && stateInfo.normalizedTime >= targetNormalizedTime) || idleAnimSafetyTimer <= 0f)
                 {
+                    isPlayingRandomWaypointIdle = false;
                     currentIdleType = 0;
                     enteredIdleAnimState = false;
+                    waitTimer = Mathf.Max(waitTimer, minBreathingIdleTime);
                 }
 
                 UpdateAnimation();
@@ -650,6 +1053,7 @@ public class DogController : MonoBehaviour
             if (waitTimer <= 0f)
             {
                 isWaiting = false;
+                isPlayingRandomWaypointIdle = false;
                 currentIdleType = 0;
                 currentContinuousLoop = false;
                 currentIdleLoopCount = 1;
@@ -680,20 +1084,96 @@ public class DogController : MonoBehaviour
             if (agent.remainingDistance <= agent.stoppingDistance)
             {
                 isWaiting = true;
+                isPlayingRandomWaypointIdle = true;
                 waitTimer = GetWaitTimeForWaypoint(currentWaypointIndex);
-                currentIdleType = GetIdleTypeForWaypoint(currentWaypointIndex);
-                currentContinuousLoop = GetContinuousLoopForWaypoint(currentWaypointIndex);
-
-                int manualCount = GetIdleLoopCountForWaypoint(currentWaypointIndex);
-                currentIdleLoopCount = manualCount > 0 ? manualCount : 1;
+                currentIdleType = PickRandomWaypointIdleType(currentWaypointIndex);
+                currentContinuousLoop = false;
+                currentIdleLoopCount = randomIdleLoopsBeforeBreathing > 0 ? randomIdleLoopsBeforeBreathing : 1;
 
                 enteredIdleAnimState = false;
-                idleAnimSafetyTimer = currentContinuousLoop ? waitTimer + 2f : currentIdleLoopCount * 8f;
+                idleAnimSafetyTimer = currentIdleLoopCount * 6f;
                 AdvanceWaypointIndex();
             }
         }
 
         UpdateAnimation();
+    }
+
+    void StartPee()
+    {
+        isPeeing = true;
+        isWaiting = true;
+        isPlayingRandomWaypointIdle = false;
+        isChasing = false;
+        peeTimer = peeDuration > 0f ? peeDuration : 9.33f;
+        currentIdleType = peeIdleType;
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+        }
+    }
+
+    void TriggerSadIdle(Vector3 lookAtPosition)
+    {
+        isChasing = false;
+        targetObject = null;
+        isWaiting = true;
+        isPlayingRandomWaypointIdle = false;
+        isSadIdle = true;
+        sadIdleTimer = sadIdleDuration > 0f ? sadIdleDuration : 3f;
+        sadLookTarget = lookAtPosition;
+        currentIdleType = sadIdleType;
+        currentContinuousLoop = false;
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+        }
+    }
+
+    int PickRandomWaypointIdleType(int waypointIndex)
+    {
+        if (randomWaypointIdleTypes != null && randomWaypointIdleTypes.Length > 0)
+        {
+            if (randomWaypointIdleTypes.Length == 1)
+            {
+                lastRandomIdleType = randomWaypointIdleTypes[0];
+                return lastRandomIdleType;
+            }
+
+            int chosen = randomWaypointIdleTypes[Random.Range(0, randomWaypointIdleTypes.Length)];
+            if (chosen == lastRandomIdleType)
+            {
+                int attempts = 0;
+                while (chosen == lastRandomIdleType && attempts < 5)
+                {
+                    chosen = randomWaypointIdleTypes[Random.Range(0, randomWaypointIdleTypes.Length)];
+                    attempts++;
+                }
+            }
+            lastRandomIdleType = chosen;
+            return chosen;
+        }
+
+        return GetIdleTypeForWaypoint(waypointIndex);
+    }
+
+    bool IsMatchingIdleState(AnimatorStateInfo stateInfo, int idleType)
+    {
+        switch (idleType)
+        {
+            case 1: return stateInfo.IsName("SIT_IDLE_FIX") || stateInfo.IsName("SIT_IDLE_1");
+            case 2: return stateInfo.IsName("WIGGLE_IDLE_FIX") || stateInfo.IsName("Wiggle_Idle");
+            case 3: return stateInfo.IsName("HOLD_BALL_FIX");
+            case 4: return stateInfo.IsName("DOG_PET_FIX");
+            case 5: return stateInfo.IsName("BARK_IDLE_FIX") || stateInfo.IsName("STAND_IDLE_BARK_VARIATION");
+            case 6: return stateInfo.IsName("ALERT_FIX") || stateInfo.IsName("ALERT_IDLE_FIX") || stateInfo.IsName("STAND_IDLE_ALERT_BEGIN") || stateInfo.IsName("STAND_IDLE_ALERT_LOOP");
+            case 7: return stateInfo.IsName("BARK_UP_FIX") || stateInfo.IsName("STAND_IDLE_BARK_UP_LOOK");
+            case 8: return stateInfo.IsName("SAD_IDLE_FIX") || stateInfo.IsName("STAND_IDLE_SAD");
+            case 9: return stateInfo.IsName("DOG_PEE_FIX");
+            default: return false;
+        }
     }
 
     void FaceTarget(Vector3 targetPosition)
@@ -893,10 +1373,14 @@ public class DogController : MonoBehaviour
 
         animator.SetBool("IsEating", isEating);
         animator.SetBool("IsSleeping", isSleeping);
+        animator.SetBool("IsCarryingBall", isCarryingBall);
 
         float currentSpeed = agent.velocity.magnitude;
+        bool isMoving = !isSleeping && !isWaiting && currentSpeed >= 0.1f;
 
-        if (isSleeping || isWaiting || currentSpeed < 0.1f)
+        animator.SetBool("IsMoving", isMoving);
+
+        if (!isMoving)
         {
             animator.SetFloat("Vert", 0f, 0.1f, Time.deltaTime);
             animator.SetFloat("State", 0f, 0.1f, Time.deltaTime);
