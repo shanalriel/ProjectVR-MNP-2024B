@@ -5,44 +5,54 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 [RequireComponent(typeof(XRGrabInteractable))]
 public class VRBallTarget : MonoBehaviour
 {
+    public enum BallOwner
+    {
+        DogOnly,
+        CatOnly,
+        Both
+    }
+
+    [Header("Target Hewan")]
+    [Tooltip("Pilih hewan mana yang mendeteksi bola ini (DogOnly = khusus anjing, CatOnly = khusus kucing, Both = keduanya)")]
+    public BallOwner targetAnimal = BallOwner.DogOnly;
     public DogController dogAI;
+    public CatController catAI;
+    [Tooltip("Pengali kekuatan lemparan bola")]
+    public float throwMultiplier = 1.5f;
+    [Tooltip("Kecepatan minimal (m/s) agar dianggap lemparan; jika lebih pelan dari ini dianggap dijatuhkan (drop)")]
+    public float minThrowSpeed = 1.5f;
 
-    [Header("Pengaturan Pantulan")]
-    [Tooltip("Masukkan Physics Material BallBounce agar aktif saat dilempar player")]
-    public PhysicsMaterial bounceMaterial;
-
-    [Header("Pengaman Batas Jatuh")]
-    public float minHeightY = -2f;
+    [Header("Pengaturan Respawn Bola")]
+    [Tooltip("Titik respawn khusus (kosongkan jika ingin kembali ke posisi awal bola di scene)")]
+    public Transform customRespawnPoint;
+    [Tooltip("Batas ketinggian Y; jika bola jatuh di bawah angka ini, bola otomatis respawn")]
+    public float fallThresholdY = -3f;
 
     private XRGrabInteractable grabInteractable;
     private Rigidbody rb;
-    private Collider ballCollider;
     private Vector3 initialPosition;
+    private Quaternion initialRotation;
+
+    private Transform currentHandTransform;
+    private Vector3 lastHandPos;
+    private Vector3 trackedHandVelocity;
 
     void Awake()
     {
         grabInteractable = GetComponent<XRGrabInteractable>();
         rb = GetComponent<Rigidbody>();
-        ballCollider = GetComponent<Collider>();
-        initialPosition = transform.position;
 
-        if (ballCollider != null && bounceMaterial == null)
-        {
-            bounceMaterial = ballCollider.sharedMaterial;
-        }
-
-        if (dogAI == null)
-        {
+        if (targetAnimal != BallOwner.CatOnly && dogAI == null)
             dogAI = FindFirstObjectByType<DogController>();
-        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI == null)
+            catAI = FindFirstObjectByType<CatController>();
     }
 
-    void Update()
+    void Start()
     {
-        if (transform.position.y < minHeightY)
-        {
-            ResetBallPosition();
-        }
+        initialPosition = customRespawnPoint != null ? customRespawnPoint.position : transform.position;
+        initialRotation = customRespawnPoint != null ? customRespawnPoint.rotation : transform.rotation;
     }
 
     void OnEnable()
@@ -57,49 +67,29 @@ public class VRBallTarget : MonoBehaviour
         grabInteractable.selectExited.RemoveListener(OnBallReleased);
     }
 
-    private void OnBallGrabbed(SelectEnterEventArgs args)
+    void Update()
     {
-        if (transform.parent != null)
+        if (grabInteractable.isSelected && currentHandTransform != null && Time.deltaTime > 0f)
         {
-            transform.SetParent(null);
+            Vector3 instantVel = (currentHandTransform.position - lastHandPos) / Time.deltaTime;
+            trackedHandVelocity = Vector3.Lerp(trackedHandVelocity, instantVel, Time.deltaTime * 15f);
+            lastHandPos = currentHandTransform.position;
         }
 
-        if (ballCollider != null)
+        bool isCarriedByDog = targetAnimal != BallOwner.CatOnly && dogAI != null && dogAI.IsCarryingBall;
+        if (!grabInteractable.isSelected && !isCarriedByDog && transform.position.y < fallThresholdY)
         {
-            ballCollider.isTrigger = false;
-            ballCollider.material = bounceMaterial;
-        }
-
-        if (dogAI != null)
-        {
-            dogAI.isHeldByPlayer = true;
-            dogAI.targetObject = transform;
+            RespawnBall();
         }
     }
 
-    private void OnBallReleased(SelectExitEventArgs args)
+    public void RespawnBall()
     {
-        if (ballCollider != null)
-        {
-            ballCollider.material = bounceMaterial;
-        }
+        Vector3 lostPosition = transform.position;
 
-        if (dogAI != null)
-        {
-            dogAI.isHeldByPlayer = false;
-            dogAI.targetObject = transform;
-        }
-    }
-
-    public void ResetBallPosition()
-    {
         transform.SetParent(null);
-
-        if (ballCollider != null)
-        {
-            ballCollider.isTrigger = false;
-            ballCollider.material = bounceMaterial;
-        }
+        transform.position = customRespawnPoint != null ? customRespawnPoint.position : initialPosition;
+        transform.rotation = customRespawnPoint != null ? customRespawnPoint.rotation : initialRotation;
 
         if (rb != null)
         {
@@ -109,15 +99,71 @@ public class VRBallTarget : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
         }
 
-        transform.position = initialPosition;
-
-        if (dogAI != null)
+        if (targetAnimal != BallOwner.CatOnly && dogAI != null)
         {
-            dogAI.isHeldByPlayer = false;
-            if (dogAI.targetObject == transform)
+            dogAI.OnBallLost(lostPosition);
+        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI != null)
+        {
+            catAI.OnBallLost();
+        }
+    }
+
+    private void OnBallGrabbed(SelectEnterEventArgs args)
+    {
+        transform.SetParent(null);
+        currentHandTransform = args.interactorObject.transform;
+        lastHandPos = currentHandTransform.position;
+        trackedHandVelocity = Vector3.zero;
+
+        if (targetAnimal != BallOwner.CatOnly && dogAI != null)
+        {
+            dogAI.OnBallGrabbedByPlayer(transform);
+        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI != null)
+        {
+            catAI.OnBallGrabbedByPlayer(transform);
+        }
+    }
+
+    private void OnBallReleased(SelectExitEventArgs args)
+    {
+        transform.SetParent(null);
+        float releaseSpeed = 0f;
+
+        if (rb != null)
+        {
+            rb.isKinematic = false;
+            rb.useGravity = true;
+
+            if (rb.linearVelocity.sqrMagnitude < 0.05f && trackedHandVelocity.sqrMagnitude > 0.01f)
             {
-                dogAI.targetObject = null;
+                rb.linearVelocity = trackedHandVelocity * throwMultiplier;
             }
+
+            releaseSpeed = rb.linearVelocity.magnitude;
+        }
+
+        currentHandTransform = null;
+
+        if (targetAnimal != BallOwner.CatOnly && dogAI != null)
+        {
+            // Jika dilepas tanpa ayunan/kecepatan (sekadar di-drop), anjing tidak akan mengejar
+            if (releaseSpeed >= minThrowSpeed)
+            {
+                dogAI.OnBallThrown(transform);
+            }
+            else
+            {
+                dogAI.OnBallDropped();
+            }
+        }
+
+        if (targetAnimal != BallOwner.DogOnly && catAI != null && releaseSpeed >= minThrowSpeed)
+        {
+            catAI.OnBallThrown(transform);
         }
     }
 }
