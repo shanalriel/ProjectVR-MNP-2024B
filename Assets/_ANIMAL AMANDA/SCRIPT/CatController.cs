@@ -12,6 +12,38 @@ public class CatController : MonoBehaviour
     public float[] waypointWaitTimes;
     public bool loopRoute = true;
 
+    [Header("Pengaturan Tidur Setelah Loop Waypoint")]
+    [Tooltip("Centang jika kucing akan tidur setelah menyelesaikan seluruh putaran waypoint")]
+    public bool sleepAfterRouteLoop = true;
+    [Tooltip("Berapa kali putaran penuh seluruh waypoint sebelum kucing tidur (1 = tidur setelah 1 putaran penuh)")]
+    public int routeLoopsBeforeSleep = 1;
+    [Tooltip("Durasi tidur (detik). Isi 0 jika ingin kucing tidur terus sampai dibangunkan (elus/makan/bola).")]
+    public float sleepDuration = 15f;
+
+    [Header("Interaksi Bola (Playing Ball)")]
+    [Tooltip("Bola khusus yang dideteksi oleh kucing (jika diisi, bola lain seperti bola anjing akan diabaikan)")]
+    public Transform dedicatedBall;
+    [Tooltip("ID animasi saat kucing bermain bola (3 = CAT_PLAYINGBALL)")]
+    public int playingBallIdleType = 3;
+    [Tooltip("Jarak deteksi maksimal (meter) bola yang dilempar ke arah/dekat kucing")]
+    public float ballDetectionRadius = 6f;
+    [Tooltip("Jarak berhenti kucing di dekat bola untuk memutar animasi playing ball")]
+    public float playBallStopDistance = 1.1f;
+    [Tooltip("Durasi kucing bermain bola (detik)")]
+    public float playBallDuration = 4.5f;
+    [Tooltip("Batas waktu pengecekan bola setelah dilempar (detik)")]
+    public float ballThrowDetectionWindow = 3f;
+
+    [Header("Interaksi Cat Tree (Jump)")]
+    [Tooltip("Tag collider Cat Tree yang memicu animasi jump saat kucing naik")]
+    public string catTreeTag = "CatTree";
+    [Tooltip("Opsional: titik waypoint yang berada di atas Cat Tree untuk memicu animasi jump")]
+    public Transform[] catTreePoints;
+    [Tooltip("Durasi animasi jump (detik) saat naik ke Cat Tree")]
+    public float jumpDuration = 1.2f;
+    [Tooltip("Otomatis putar animasi jump saat melewati NavMesh OffMeshLink / NavMeshLink ke Cat Tree")]
+    public bool jumpOnOffMeshLink = true;
+
     [Header("Interaksi Tempat Makan & Sistem Lapar")]
     public VRFoodBowl foodBowl;
     [Tooltip("Jarak berhenti kucing di pinggir tempat makan")]
@@ -50,6 +82,21 @@ public class CatController : MonoBehaviour
     private bool isWaiting = false;
     private bool isChasing = false;
 
+    private int completedRouteLoops = 0;
+    private bool pendingSleepAfterWait = false;
+    private bool isSleeping = false;
+    private float sleepTimer = 0f;
+
+    private Transform thrownBall;
+    private float ballTrackTimer = 0f;
+    private bool isApproachingBall = false;
+    private bool isPlayingBall = false;
+    private float playBallTimer = 0f;
+
+    private bool isJumping = false;
+    private float jumpTimer = 0f;
+    private bool wasOnOffMeshLink = false;
+
     private bool isHungry = true;
     private float hungerTimer = 0f;
     private bool isApproachingBowl = false;
@@ -82,6 +129,57 @@ public class CatController : MonoBehaviour
     public void SetBeingPetted(bool petted)
     {
         isBeingPetted = petted;
+        if (petted && isSleeping)
+        {
+            WakeUpFromSleep();
+        }
+    }
+
+    public void OnBallGrabbedByPlayer(Transform ball = null)
+    {
+        if (dedicatedBall != null && ball != null && ball != dedicatedBall)
+        {
+            return;
+        }
+
+        thrownBall = null;
+        ballTrackTimer = 0f;
+        if (isApproachingBall || isPlayingBall)
+        {
+            isApproachingBall = false;
+            isPlayingBall = false;
+            isWaiting = false;
+            isChasing = false;
+            currentIdleType = 0;
+            if (agent != null && agent.isOnNavMesh && !isSleeping)
+            {
+                agent.isStopped = false;
+                agent.speed = walkSpeed;
+                MoveToCurrentWaypoint();
+            }
+        }
+    }
+
+    public void OnBallLost()
+    {
+        OnBallGrabbedByPlayer();
+    }
+
+    public void OnBallThrown(Transform ball)
+    {
+        if (ball == null || isEating || (dedicatedBall != null && ball != dedicatedBall)) return;
+
+        thrownBall = ball;
+        ballTrackTimer = ballThrowDetectionWindow;
+        isApproachingBall = false;
+        isPlayingBall = false;
+    }
+
+    public void TriggerJump(float customDuration = -1f)
+    {
+        WakeUpFromSleep();
+        isJumping = true;
+        jumpTimer = customDuration > 0f ? customDuration : jumpDuration;
     }
 
     public void NotifyFoodPouring(Transform bowlTransform, VRFoodBowl bowlScript)
@@ -91,6 +189,8 @@ public class CatController : MonoBehaviour
 
         if (!isHungry || isEating) return;
 
+        WakeUpFromSleep();
+        CancelBallPlay();
         isApproachingBowl = true;
     }
 
@@ -98,7 +198,39 @@ public class CatController : MonoBehaviour
     {
         if (!isHungry || isEating) return;
 
+        WakeUpFromSleep();
+        CancelBallPlay();
         isApproachingBowl = true;
+    }
+
+    void WakeUpFromSleep()
+    {
+        if (!isSleeping) return;
+        isSleeping = false;
+        isWaiting = false;
+        currentIdleType = 0;
+    }
+
+    void CancelBallPlay()
+    {
+        thrownBall = null;
+        ballTrackTimer = 0f;
+        isApproachingBall = false;
+        isPlayingBall = false;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other == null) return;
+
+        bool isCatTree = (!string.IsNullOrEmpty(catTreeTag) && other.gameObject.tag == catTreeTag)
+            || other.gameObject.name.IndexOf("CatTree", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || other.gameObject.name.IndexOf("Cat Tree", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        if (isCatTree)
+        {
+            TriggerJump();
+        }
     }
 
     void Update()
@@ -115,8 +247,32 @@ public class CatController : MonoBehaviour
 
                 if (foodBowl != null && foodBowl.currentFill > 0f)
                 {
+                    WakeUpFromSleep();
                     isApproachingBowl = true;
                 }
+            }
+        }
+
+        // Cek apakah kucing sedang naik ke Cat Tree via OffMeshLink / NavMeshLink
+        if (jumpOnOffMeshLink)
+        {
+            if (agent.isOnOffMeshLink && !wasOnOffMeshLink)
+            {
+                wasOnOffMeshLink = true;
+                TriggerJump();
+            }
+            else if (!agent.isOnOffMeshLink)
+            {
+                wasOnOffMeshLink = false;
+            }
+        }
+
+        if (isJumping)
+        {
+            jumpTimer -= Time.deltaTime;
+            if (jumpTimer <= 0f && !agent.isOnOffMeshLink)
+            {
+                isJumping = false;
             }
         }
 
@@ -189,6 +345,9 @@ public class CatController : MonoBehaviour
         // 2. MODE SEDANG DIELUS (PETTING)
         if (isBeingPetted)
         {
+            WakeUpFromSleep();
+            CancelBallPlay();
+
             agent.isStopped = true;
             agent.velocity = Vector3.zero;
             isChasing = false;
@@ -206,7 +365,134 @@ public class CatController : MonoBehaviour
             waitTimer = postPetWaitTime;
         }
 
-        // 3. MODE PATROLI RUTE WAYPOINT
+        // 3. MODE BERMAIN BOLA (KETIKA BOLA DILEMPAR KE ARAH/DEKAT KUCING)
+        if (thrownBall != null)
+        {
+            if (thrownBall.parent != null)
+            {
+                CancelBallPlay();
+                if (!isSleeping) MoveToCurrentWaypoint();
+            }
+            else
+            {
+                Vector3 flatCatPos = new Vector3(transform.position.x, 0f, transform.position.z);
+                Vector3 flatBallPos = new Vector3(thrownBall.position.x, 0f, thrownBall.position.z);
+                float distToBall = Vector3.Distance(flatCatPos, flatBallPos);
+
+                if (!isApproachingBall && !isPlayingBall)
+                {
+                    bool ballMovingTowardCat = false;
+                    Rigidbody ballRb = thrownBall.GetComponent<Rigidbody>();
+                    if (ballRb != null && ballRb.linearVelocity.sqrMagnitude > 0.25f)
+                    {
+                        Vector3 flatVel = new Vector3(ballRb.linearVelocity.x, 0f, ballRb.linearVelocity.z).normalized;
+                        Vector3 dirToCat = (flatCatPos - flatBallPos).normalized;
+                        ballMovingTowardCat = Vector3.Dot(flatVel, dirToCat) >= 0.4f && distToBall <= ballDetectionRadius * 1.5f;
+                    }
+
+                    if (distToBall <= ballDetectionRadius || ballMovingTowardCat)
+                    {
+                        WakeUpFromSleep();
+                        isApproachingBall = true;
+                    }
+                    else
+                    {
+                        ballTrackTimer -= Time.deltaTime;
+                        if (ballTrackTimer <= 0f)
+                        {
+                            thrownBall = null;
+                        }
+                    }
+                }
+
+                if (isApproachingBall && !isPlayingBall)
+                {
+                    if (distToBall > playBallStopDistance)
+                    {
+                        agent.isStopped = false;
+                        isWaiting = false;
+                        isChasing = true;
+                        currentIdleType = 0;
+                        agent.speed = runSpeed;
+                        agent.SetDestination(thrownBall.position);
+
+                        ballTrackTimer -= Time.deltaTime;
+                        if (ballTrackTimer <= -5f)
+                        {
+                            CancelBallPlay();
+                            MoveToCurrentWaypoint();
+                        }
+                    }
+                    else
+                    {
+                        isPlayingBall = true;
+                        isApproachingBall = false;
+                        playBallTimer = playBallDuration > 0f ? playBallDuration : 4f;
+                        agent.isStopped = true;
+                        agent.velocity = Vector3.zero;
+                        isChasing = false;
+                        isWaiting = true;
+                        currentIdleType = playingBallIdleType;
+                        FaceTarget(thrownBall.position);
+                    }
+
+                    UpdateAnimation();
+                    return;
+                }
+
+                if (isPlayingBall)
+                {
+                    agent.isStopped = true;
+                    agent.velocity = Vector3.zero;
+                    isChasing = false;
+                    isWaiting = true;
+                    currentIdleType = playingBallIdleType;
+                    FaceTarget(thrownBall.position);
+
+                    playBallTimer -= Time.deltaTime;
+                    if (playBallTimer <= 0f)
+                    {
+                        CancelBallPlay();
+                        isWaiting = false;
+                        currentIdleType = 0;
+                        agent.isStopped = false;
+                        MoveToCurrentWaypoint();
+                    }
+
+                    UpdateAnimation();
+                    return;
+                }
+            }
+        }
+
+        // 4. MODE TIDUR SETELAH SELESAI LOOP SELURUH WAYPOINT
+        if (isSleeping)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            isChasing = false;
+            isWaiting = true;
+            currentIdleType = 0;
+
+            if (sleepDuration > 0f)
+            {
+                sleepTimer -= Time.deltaTime;
+                if (sleepTimer <= 0f)
+                {
+                    isSleeping = false;
+                    isWaiting = false;
+                    if (loopRoute)
+                    {
+                        MoveToCurrentWaypoint();
+                    }
+                }
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
+        // 5. MODE PATROLI RUTE WAYPOINT
         agent.isStopped = false;
         isChasing = false;
         agent.speed = walkSpeed;
@@ -224,7 +510,17 @@ public class CatController : MonoBehaviour
             {
                 isWaiting = false;
                 currentIdleType = 0;
-                MoveToCurrentWaypoint();
+
+                if (pendingSleepAfterWait)
+                {
+                    pendingSleepAfterWait = false;
+                    isSleeping = true;
+                    sleepTimer = sleepDuration;
+                }
+                else
+                {
+                    MoveToCurrentWaypoint();
+                }
             }
             UpdateAnimation();
             return;
@@ -234,6 +530,11 @@ public class CatController : MonoBehaviour
         {
             if (agent.remainingDistance <= agent.stoppingDistance)
             {
+                if (IsCatTreeWaypoint(waypoints[currentWaypointIndex]))
+                {
+                    TriggerJump();
+                }
+
                 isWaiting = true;
                 waitTimer = GetWaitTimeForWaypoint(currentWaypointIndex);
                 currentIdleType = GetIdleTypeForWaypoint(currentWaypointIndex);
@@ -242,6 +543,16 @@ public class CatController : MonoBehaviour
         }
 
         UpdateAnimation();
+    }
+
+    bool IsCatTreeWaypoint(Transform waypoint)
+    {
+        if (waypoint == null || catTreePoints == null) return false;
+        for (int i = 0; i < catTreePoints.Length; i++)
+        {
+            if (catTreePoints[i] == waypoint) return true;
+        }
+        return false;
     }
 
     void FaceTarget(Vector3 targetPosition)
@@ -285,6 +596,15 @@ public class CatController : MonoBehaviour
         currentWaypointIndex++;
         if (currentWaypointIndex >= waypoints.Length)
         {
+            completedRouteLoops++;
+            int targetLoops = routeLoopsBeforeSleep > 0 ? routeLoopsBeforeSleep : 1;
+
+            if (sleepAfterRouteLoop && completedRouteLoops >= targetLoops)
+            {
+                pendingSleepAfterWait = true;
+                completedRouteLoops = 0;
+            }
+
             currentWaypointIndex = loopRoute ? 0 : waypoints.Length - 1;
         }
     }
@@ -294,14 +614,16 @@ public class CatController : MonoBehaviour
         if (animator == null || agent == null) return;
 
         animator.SetBool("IsEating", isEating);
+        animator.SetBool("IsSleeping", isSleeping);
+        animator.SetBool("IsJumping", isJumping);
 
         float currentSpeed = agent.velocity.magnitude;
 
-        if (isWaiting || currentSpeed < 0.1f)
+        if (isSleeping || isWaiting || currentSpeed < 0.1f)
         {
             animator.SetFloat("Vert", 0f, 0.1f, Time.deltaTime);
             animator.SetFloat("State", 0f, 0.1f, Time.deltaTime);
-            animator.SetInteger("IdleType", (isWaiting && !isEating) ? currentIdleType : 0);
+            animator.SetInteger("IdleType", (isWaiting && !isEating && !isSleeping) ? currentIdleType : 0);
         }
         else
         {
