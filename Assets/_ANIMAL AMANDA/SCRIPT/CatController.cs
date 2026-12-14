@@ -8,6 +8,16 @@ public class CatController : MonoBehaviour
     public Transform[] waypoints;
     [Tooltip("ID animasi tiap titik (0 = Idle biasa, 1 = Animasi 1, 2 = Animasi 2, dst.)")]
     public int[] waypointIdleTypes;
+    [Tooltip("Daftar ID animasi idle acak yang diputar terlebih dahulu saat berhenti di titik waypoint sebelum masuk ke Idle Stand utama (kosongkan jika ingin memakai Waypoint Idle Types)")]
+    public int[] randomWaypointIdleTypes;
+    [Tooltip("Jumlah putaran animasi idle sebelum melanjutkan ke Idle Stand utama")]
+    public int randomIdleLoopsBeforeBreathing = 1;
+    [Tooltip("Durasi minimal (detik) kucing diam memainkan Idle Stand utama setelah animasi idle selesai")]
+    public float minBreathingIdleTime = 1.5f;
+    [Tooltip("Centang jika animasi ingin di-loop terus selama Wait Time; kosongkan jika ingin memakai jumlah putaran manual di bawah")]
+    public bool[] waypointLoopIdle;
+    [Tooltip("Jumlah putaran manual (1 = 1x, 2 = 2x, dst.) jika Waypoint Loop Idle tidak dicentang")]
+    public int[] waypointLoopCounts;
     [Tooltip("Durasi diam (detik) tiap titik. Jika diisi 0, akan memakai nilai acak Min/Max Wait Time.")]
     public float[] waypointWaitTimes;
     public bool loopRoute = true;
@@ -19,16 +29,28 @@ public class CatController : MonoBehaviour
     public int routeLoopsBeforeSleep = 1;
     [Tooltip("Durasi tidur (detik). Isi 0 jika ingin kucing tidur terus sampai dibangunkan (elus/makan/bola).")]
     public float sleepDuration = 15f;
+    [Tooltip("Centang untuk otomatis menutup kelopak mata (blend shape R_blink/L_blink = 100) saat kucing tidur")]
+    public bool closeEyesWhenSleeping = true;
+    [Tooltip("Kecepatan transisi kelopak mata menutup/membuka (bobot per detik)")]
+    public float sleepBlinkSpeed = 400f;
 
     [Header("Interaksi Bola (Playing Ball)")]
+    [Tooltip("Centang jika kucing ini boleh merespons & bermain bola")]
+    public bool canPlayWithBall = true;
     [Tooltip("Bola khusus yang dideteksi oleh kucing (jika diisi, bola lain seperti bola anjing akan diabaikan)")]
     public Transform dedicatedBall;
+    [Tooltip("Titik tulang kaki/tangan kucing tempat bola menempel saat dimainkan")]
+    public Transform pawPoint;
+    [Tooltip("Offset posisi lokal bola terhadap pawPoint jika perlu disesuaikan")]
+    public Vector3 ballPawOffset = Vector3.zero;
+    [Tooltip("Pertahankan bola bergulir di permukaan lantai mengikuti gerakan cakar (tanpa mengecil akibat parent scale)")]
+    public bool keepBallOnGroundWhilePlaying = true;
     [Tooltip("ID animasi saat kucing bermain bola (3 = CAT_PLAYINGBALL)")]
     public int playingBallIdleType = 3;
     [Tooltip("Jarak deteksi maksimal (meter) bola yang dilempar ke arah/dekat kucing")]
     public float ballDetectionRadius = 6f;
     [Tooltip("Jarak berhenti kucing di dekat bola untuk memutar animasi playing ball")]
-    public float playBallStopDistance = 1.1f;
+    public float playBallStopDistance = 0.5f;
     [Tooltip("Durasi kucing bermain bola (detik)")]
     public float playBallDuration = 4.5f;
     [Tooltip("Batas waktu pengecekan bola setelah dilempar (detik)")]
@@ -59,9 +81,24 @@ public class CatController : MonoBehaviour
     [Tooltip("Jeda waktu maksimum (detik) sebelum kucing lapar kembali (300 = 5 menit)")]
     public float maxHungerCooldown = 300f;
 
+    [Header("Interaksi Tempat Minum (Drink)")]
+    public VRFoodBowl waterBowl;
+    [Tooltip("Jarak berhenti kucing di pinggir tempat minum")]
+    public float drinkStopDistance = 0.85f;
+    [Tooltip("Durasi minimum kucing minum (detik)")]
+    public float minDrinkDuration = 4f;
+    [Tooltip("Durasi maksimum kucing minum (detik)")]
+    public float maxDrinkDuration = 7f;
+    [Tooltip("Jeda waktu minimum (detik) sebelum kucing haus kembali")]
+    public float minThirstCooldown = 150f;
+    [Tooltip("Jeda waktu maksimum (detik) sebelum kucing haus kembali")]
+    public float maxThirstCooldown = 240f;
+
     [Header("Interaksi Elus (Petting)")]
     [Tooltip("ID animasi saat kucing dielus (0 = Idle biasa, 1 = Duduk, dst.)")]
     public int petIdleType = 0;
+    [Tooltip("Centang jika kucing tetap dalam animasi tidur saat dielus ketika sedang tidur")]
+    public bool keepSleepingWhenPetted = true;
     [Tooltip("Waktu jeda diam (detik) setelah selesai dielus sebelum berjalan lagi")]
     public float postPetWaitTime = 1.5f;
 
@@ -76,10 +113,17 @@ public class CatController : MonoBehaviour
     [Header("Komponen Animasi")]
     public Animator animator;
 
+
     private int currentWaypointIndex = 0;
     private int currentIdleType = 0;
     private float waitTimer = 0f;
     private bool isWaiting = false;
+    private bool isPlayingRandomWaypointIdle = false;
+    private int lastRandomIdleType = -1;
+    private bool currentContinuousLoop = false;
+    private int currentIdleLoopCount = 1;
+    private bool enteredIdleAnimState = false;
+    private float idleAnimSafetyTimer = 0f;
     private bool isChasing = false;
 
     private int completedRouteLoops = 0;
@@ -88,6 +132,10 @@ public class CatController : MonoBehaviour
     private float sleepTimer = 0f;
 
     private Transform thrownBall;
+    private Transform attachedBall;
+    private float playBallGroundY = 0f;
+    private float playBallRadius = 0.028f;
+    private Vector3 lastBallFollowPos = Vector3.zero;
     private float ballTrackTimer = 0f;
     private bool isApproachingBall = false;
     private bool isPlayingBall = false;
@@ -104,8 +152,21 @@ public class CatController : MonoBehaviour
     private float eatTimer = 0f;
     private float currentEatDuration = 5f;
 
+    private bool isThirsty = true;
+    private float thirstTimer = 0f;
+    private bool isApproachingWater = false;
+    private bool isDrinking = false;
+    private float drinkTimer = 0f;
+    private float currentDrinkDuration = 4f;
+    private bool hasIsDrinkingParam = false;
+
     private bool isBeingPetted = false;
     private bool wasBeingPetted = false;
+
+    private SkinnedMeshRenderer eyelidSmr;
+    private int rightBlinkIndex = -1;
+    private int leftBlinkIndex = -1;
+    private float currentBlinkWeight = 0f;
 
     void Start()
     {
@@ -114,11 +175,38 @@ public class CatController : MonoBehaviour
 
         if (animator == null)
             animator = GetComponent<Animator>();
+      
+        if (animator != null)
+        {
+            foreach (AnimatorControllerParameter param in animator.parameters)
+            {
+                if (param.name == "IsDrinking")
+                {
+                    hasIsDrinkingParam = true;
+                    break;
+                }
+            }
+        }
 
         if (foodBowl == null)
             foodBowl = FindFirstObjectByType<VRFoodBowl>();
 
+        if (pawPoint == null)
+        {
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "LittleKitty:R Hand" || t.name == "R Hand")
+                {
+                    pawPoint = t;
+                    break;
+                }
+            }
+        }
+
         isHungry = true;
+        isThirsty = true;
+
+        CacheEyelidBlendShapes();
 
         if (agent != null && agent.isOnNavMesh && waypoints.Length > 0)
         {
@@ -129,7 +217,7 @@ public class CatController : MonoBehaviour
     public void SetBeingPetted(bool petted)
     {
         isBeingPetted = petted;
-        if (petted && isSleeping)
+        if (petted && isSleeping && !keepSleepingWhenPetted)
         {
             WakeUpFromSleep();
         }
@@ -137,11 +225,12 @@ public class CatController : MonoBehaviour
 
     public void OnBallGrabbedByPlayer(Transform ball = null)
     {
-        if (dedicatedBall != null && ball != null && ball != dedicatedBall)
+        if (!canPlayWithBall || (dedicatedBall != null && ball != null && ball != dedicatedBall))
         {
             return;
         }
 
+        DetachBallFromPaw(false);
         thrownBall = null;
         ballTrackTimer = 0f;
         if (isApproachingBall || isPlayingBall)
@@ -151,6 +240,10 @@ public class CatController : MonoBehaviour
             isWaiting = false;
             isChasing = false;
             currentIdleType = 0;
+            if (agent != null)
+            {
+                agent.updateRotation = true;
+            }
             if (agent != null && agent.isOnNavMesh && !isSleeping)
             {
                 agent.isStopped = false;
@@ -167,8 +260,9 @@ public class CatController : MonoBehaviour
 
     public void OnBallThrown(Transform ball)
     {
-        if (ball == null || isEating || (dedicatedBall != null && ball != dedicatedBall)) return;
+        if (!canPlayWithBall || ball == null || isEating || (dedicatedBall != null && ball != dedicatedBall)) return;
 
+        DetachBallFromPaw();
         thrownBall = ball;
         ballTrackTimer = ballThrowDetectionWindow;
         isApproachingBall = false;
@@ -187,7 +281,7 @@ public class CatController : MonoBehaviour
         if (foodBowl == null && bowlScript != null)
             foodBowl = bowlScript;
 
-        if (!isHungry || isEating) return;
+        if (!isHungry || isEating || isDrinking) return;
 
         WakeUpFromSleep();
         CancelBallPlay();
@@ -196,11 +290,32 @@ public class CatController : MonoBehaviour
 
     public void NotifyFoodFull()
     {
-        if (!isHungry || isEating) return;
+        if (!isHungry || isEating || isDrinking) return;
 
         WakeUpFromSleep();
         CancelBallPlay();
         isApproachingBowl = true;
+    }
+
+    public void NotifyWaterPouring(Transform bowlTransform, VRFoodBowl bowlScript)
+    {
+        if (waterBowl == null && bowlScript != null)
+            waterBowl = bowlScript;
+
+        if (!isThirsty || isDrinking || isEating) return;
+
+        WakeUpFromSleep();
+        CancelBallPlay();
+        isApproachingWater = true;
+    }
+
+    public void NotifyWaterFull()
+    {
+        if (!isThirsty || isDrinking || isEating) return;
+
+        WakeUpFromSleep();
+        CancelBallPlay();
+        isApproachingWater = true;
     }
 
     void WakeUpFromSleep()
@@ -213,10 +328,119 @@ public class CatController : MonoBehaviour
 
     void CancelBallPlay()
     {
+        DetachBallFromPaw(true);
         thrownBall = null;
         ballTrackTimer = 0f;
         isApproachingBall = false;
         isPlayingBall = false;
+        if (agent != null)
+        {
+            agent.updateRotation = true;
+        }
+    }
+
+    void AttachBallToPaw(Transform ball)
+    {
+        if (ball == null) return;
+
+        if (pawPoint == null)
+        {
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "LittleKitty:R Hand" || t.name == "R Hand")
+                {
+                    pawPoint = t;
+                    break;
+                }
+            }
+        }
+
+        VRBallTarget ballTarget = ball.GetComponent<VRBallTarget>();
+        if (ballTarget != null && !ballTarget.TryClaimByCat(this))
+        {
+            return;
+        }
+
+        attachedBall = ball;
+        playBallGroundY = ball.position.y;
+        lastBallFollowPos = ball.position;
+
+        float maxScale = Mathf.Max(attachedBall.lossyScale.x, attachedBall.lossyScale.y, attachedBall.lossyScale.z);
+        playBallRadius = Mathf.Max(0.02f, Mathf.Min(0.15f, 0.5f * maxScale));
+
+        Rigidbody ballRb = attachedBall.GetComponent<Rigidbody>();
+        if (ballRb != null)
+        {
+            ballRb.linearVelocity = Vector3.zero;
+            ballRb.angularVelocity = Vector3.zero;
+            ballRb.isKinematic = true;
+            ballRb.useGravity = false;
+        }
+
+        Collider ballCol = attachedBall.GetComponent<Collider>();
+        if (ballCol != null)
+        {
+            SetIgnoreBallCollision(ballCol, true);
+        }
+
+        if (!keepBallOnGroundWhilePlaying && pawPoint != null)
+        {
+            attachedBall.SetParent(pawPoint);
+            attachedBall.localPosition = ballPawOffset;
+            attachedBall.localRotation = Quaternion.identity;
+        }
+        else if (attachedBall.parent != null)
+        {
+            attachedBall.SetParent(null);
+        }
+    }
+
+    void DetachBallFromPaw(bool restorePhysics = true)
+    {
+        if (attachedBall == null) return;
+
+        VRBallTarget ballTarget = attachedBall.GetComponent<VRBallTarget>();
+        if (ballTarget != null)
+        {
+            ballTarget.ReleaseCatClaim(this);
+        }
+
+        if (pawPoint != null && attachedBall.parent == pawPoint)
+        {
+            attachedBall.SetParent(null);
+        }
+
+        Collider ballCol = attachedBall.GetComponent<Collider>();
+        if (ballCol != null)
+        {
+            SetIgnoreBallCollision(ballCol, false);
+        }
+
+        if (restorePhysics && attachedBall.parent == null)
+        {
+            Rigidbody ballRb = attachedBall.GetComponent<Rigidbody>();
+            if (ballRb != null)
+            {
+                ballRb.isKinematic = false;
+                ballRb.useGravity = true;
+            }
+        }
+
+        attachedBall = null;
+    }
+
+    void SetIgnoreBallCollision(Collider ballCol, bool ignore)
+    {
+        if (ballCol == null) return;
+
+        Collider[] catColliders = GetComponentsInChildren<Collider>();
+        foreach (Collider col in catColliders)
+        {
+            if (col != null && col != ballCol)
+            {
+                Physics.IgnoreCollision(ballCol, col, ignore);
+            }
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -249,6 +473,21 @@ public class CatController : MonoBehaviour
                 {
                     WakeUpFromSleep();
                     isApproachingBowl = true;
+                }
+            }
+        }
+
+        if (!isThirsty)
+        {
+            thirstTimer -= Time.deltaTime;
+            if (thirstTimer <= 0f)
+            {
+                isThirsty = true;
+
+                if (waterBowl != null && waterBowl.currentFill > 0f)
+                {
+                    WakeUpFromSleep();
+                    isApproachingWater = true;
                 }
             }
         }
@@ -342,8 +581,74 @@ public class CatController : MonoBehaviour
             return;
         }
 
+        // 1b. MODE MENUJU TEMPAT MINUM, MENUNGGU PENUH, & MINUM (HANYA SAAT HAUS)
+        if (isThirsty && waterBowl != null && (isApproachingWater || isDrinking || waterBowl.IsFull))
+        {
+            Vector3 waterPos = waterBowl.transform.position;
+            Vector3 flatCatPos = new Vector3(transform.position.x, 0f, transform.position.z);
+            Vector3 flatWaterPos = new Vector3(waterPos.x, 0f, waterPos.z);
+            float distToWater = Vector3.Distance(flatCatPos, flatWaterPos);
+
+            if (!isDrinking && distToWater > drinkStopDistance)
+            {
+                agent.isStopped = false;
+                isWaiting = false;
+                isChasing = true;
+                currentIdleType = 0;
+                agent.speed = runSpeed;
+                agent.SetDestination(waterPos);
+            }
+            else if (!isDrinking && !waterBowl.IsFull)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+                isChasing = false;
+                isWaiting = true;
+                currentIdleType = waitingFoodIdleType;
+                FaceTarget(waterPos);
+            }
+            else
+            {
+                if (!isDrinking)
+                {
+                    isDrinking = true;
+                    isApproachingWater = false;
+                    currentDrinkDuration = Random.Range(minDrinkDuration, maxDrinkDuration);
+                    drinkTimer = currentDrinkDuration;
+                }
+
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+                isChasing = false;
+                isWaiting = true;
+                FaceTarget(waterPos);
+
+                drinkTimer -= Time.deltaTime;
+                if (currentDrinkDuration > 0f)
+                {
+                    waterBowl.SetFillLevel(drinkTimer / currentDrinkDuration);
+                }
+
+                if (drinkTimer <= 0f)
+                {
+                    waterBowl.SetFillLevel(0f);
+                    isDrinking = false;
+                    isApproachingWater = false;
+                    isThirsty = false;
+                    thirstTimer = Random.Range(minThirstCooldown, maxThirstCooldown);
+
+                    isWaiting = false;
+                    agent.isStopped = false;
+                    MoveToCurrentWaypoint();
+                }
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
         // 2. MODE SEDANG DIELUS (PETTING)
-        if (isBeingPetted)
+        if (isBeingPetted && !(isSleeping && keepSleepingWhenPetted))
         {
             WakeUpFromSleep();
             CancelBallPlay();
@@ -361,14 +666,20 @@ public class CatController : MonoBehaviour
         else if (wasBeingPetted)
         {
             wasBeingPetted = false;
-            isWaiting = true;
-            waitTimer = postPetWaitTime;
+            if (!isSleeping)
+            {
+                isWaiting = true;
+                waitTimer = postPetWaitTime;
+            }
         }
 
         // 3. MODE BERMAIN BOLA (KETIKA BOLA DILEMPAR KE ARAH/DEKAT KUCING)
         if (thrownBall != null)
         {
-            if (thrownBall.parent != null)
+            VRBallTarget ballTarget = thrownBall.GetComponent<VRBallTarget>();
+            bool claimedByOther = ballTarget != null && ballTarget.IsClaimedByOtherCat(this);
+
+            if ((thrownBall.parent != null && thrownBall.parent != pawPoint) || claimedByOther)
             {
                 CancelBallPlay();
                 if (!isSleeping) MoveToCurrentWaypoint();
@@ -430,10 +741,19 @@ public class CatController : MonoBehaviour
                         playBallTimer = playBallDuration > 0f ? playBallDuration : 4f;
                         agent.isStopped = true;
                         agent.velocity = Vector3.zero;
+                        agent.updateRotation = false;
                         isChasing = false;
                         isWaiting = true;
                         currentIdleType = playingBallIdleType;
-                        FaceTarget(thrownBall.position);
+
+                        Vector3 faceDir = thrownBall.position - transform.position;
+                        faceDir.y = 0f;
+                        if (faceDir.sqrMagnitude > 0.001f)
+                        {
+                            transform.rotation = Quaternion.LookRotation(faceDir);
+                        }
+
+                        AttachBallToPaw(thrownBall);
                     }
 
                     UpdateAnimation();
@@ -444,10 +764,17 @@ public class CatController : MonoBehaviour
                 {
                     agent.isStopped = true;
                     agent.velocity = Vector3.zero;
+                    agent.updateRotation = false;
                     isChasing = false;
                     isWaiting = true;
                     currentIdleType = playingBallIdleType;
-                    FaceTarget(thrownBall.position);
+
+                    if (attachedBall != null && pawPoint != null && !keepBallOnGroundWhilePlaying)
+                    {
+                        if (attachedBall.parent != pawPoint)
+                            attachedBall.SetParent(pawPoint);
+                        attachedBall.localPosition = ballPawOffset;
+                    }
 
                     playBallTimer -= Time.deltaTime;
                     if (playBallTimer <= 0f)
@@ -505,11 +832,37 @@ public class CatController : MonoBehaviour
 
         if (isWaiting)
         {
+            if (isPlayingRandomWaypointIdle && currentIdleType > 0 && !currentContinuousLoop && animator != null)
+            {
+                idleAnimSafetyTimer -= Time.deltaTime;
+                AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+
+                if (!animator.IsInTransition(0) && IsMatchingIdleState(stateInfo, currentIdleType))
+                {
+                    enteredIdleAnimState = true;
+                }
+
+                float targetNormalizedTime = currentIdleLoopCount - 0.05f;
+                if ((enteredIdleAnimState && stateInfo.normalizedTime >= targetNormalizedTime) || idleAnimSafetyTimer <= 0f)
+                {
+                    isPlayingRandomWaypointIdle = false;
+                    currentIdleType = 0;
+                    enteredIdleAnimState = false;
+                    waitTimer = Mathf.Max(waitTimer, minBreathingIdleTime);
+                }
+
+                UpdateAnimation();
+                return;
+            }
+
             waitTimer -= Time.deltaTime;
             if (waitTimer <= 0f)
             {
                 isWaiting = false;
+                isPlayingRandomWaypointIdle = false;
                 currentIdleType = 0;
+                currentContinuousLoop = false;
+                currentIdleLoopCount = 1;
 
                 if (pendingSleepAfterWait)
                 {
@@ -537,7 +890,15 @@ public class CatController : MonoBehaviour
 
                 isWaiting = true;
                 waitTimer = GetWaitTimeForWaypoint(currentWaypointIndex);
-                currentIdleType = GetIdleTypeForWaypoint(currentWaypointIndex);
+                currentIdleType = PickRandomWaypointIdleType(currentWaypointIndex);
+                currentContinuousLoop = GetContinuousLoopForWaypoint(currentWaypointIndex);
+
+                int manualCount = GetIdleLoopCountForWaypoint(currentWaypointIndex);
+                currentIdleLoopCount = manualCount > 0 ? manualCount : (randomIdleLoopsBeforeBreathing > 0 ? randomIdleLoopsBeforeBreathing : 1);
+                isPlayingRandomWaypointIdle = currentIdleType > 0 && !currentContinuousLoop;
+
+                enteredIdleAnimState = false;
+                idleAnimSafetyTimer = Mathf.Max(currentIdleLoopCount * 22f, 10f);
                 AdvanceWaypointIndex();
             }
         }
@@ -584,6 +945,67 @@ public class CatController : MonoBehaviour
         return 0;
     }
 
+    int PickRandomWaypointIdleType(int waypointIndex)
+    {
+        if (randomWaypointIdleTypes != null && randomWaypointIdleTypes.Length > 0)
+        {
+            if (randomWaypointIdleTypes.Length == 1)
+            {
+                lastRandomIdleType = randomWaypointIdleTypes[0];
+                return lastRandomIdleType;
+            }
+
+            int chosen = randomWaypointIdleTypes[Random.Range(0, randomWaypointIdleTypes.Length)];
+            if (chosen == lastRandomIdleType)
+            {
+                int attempts = 0;
+                while (chosen == lastRandomIdleType && attempts < 5)
+                {
+                    chosen = randomWaypointIdleTypes[Random.Range(0, randomWaypointIdleTypes.Length)];
+                    attempts++;
+                }
+            }
+            lastRandomIdleType = chosen;
+            return chosen;
+        }
+
+        return GetIdleTypeForWaypoint(waypointIndex);
+    }
+
+    bool GetContinuousLoopForWaypoint(int index)
+    {
+        if (waypointLoopIdle != null && index >= 0 && index < waypointLoopIdle.Length)
+        {
+            return waypointLoopIdle[index];
+        }
+        return false;
+    }
+
+    int GetIdleLoopCountForWaypoint(int index)
+    {
+        if (waypointLoopCounts != null && index >= 0 && index < waypointLoopCounts.Length)
+        {
+            return waypointLoopCounts[index];
+        }
+        return 1;
+    }
+
+    bool IsMatchingIdleState(AnimatorStateInfo stateInfo, int idleType)
+    {
+        switch (idleType)
+        {
+            case 1: return stateInfo.IsName("CAT_IDLE_SIT");
+            case 2: return stateInfo.IsName("CAT_SIT") || stateInfo.IsName("CAT_STRETCHING");
+            case 3: return stateInfo.IsName("CAT_PLAYINGBALL");
+            case 4: return stateInfo.IsName("CAT_JUMP");
+            case 5: return stateInfo.IsName("CAT_SLEEP");
+            case 6: return stateInfo.IsName("CAT_DRINK");
+            case 7: return stateInfo.IsName("CAT_SHADOWBOX");
+            default:
+                return !stateInfo.IsName("CAT_IDLE_STAND") && !stateInfo.IsName("CAT_WALK") && !stateInfo.IsName("CAT_RUN");
+        }
+    }
+
     void MoveToCurrentWaypoint()
     {
         if (waypoints.Length == 0 || waypoints[currentWaypointIndex] == null) return;
@@ -609,11 +1031,109 @@ public class CatController : MonoBehaviour
         }
     }
 
+    void LateUpdate()
+
+    {
+        UpdateSleepEyelids();
+
+        if (!isPlayingBall || !keepBallOnGroundWhilePlaying || attachedBall == null || pawPoint == null)
+            return;
+
+        if (attachedBall.parent != null)
+        {
+            CancelBallPlay();
+            return;
+        }
+
+        Vector3 pawPos = pawPoint.position;
+        Vector3 flatForward = new Vector3(transform.forward.x, 0f, transform.forward.z);
+        if (flatForward.sqrMagnitude > 0.0001f)
+            flatForward.Normalize();
+        else
+            flatForward = Vector3.forward;
+
+        Vector3 targetPos = new Vector3(pawPos.x, playBallGroundY, pawPos.z)
+            + flatForward * (playBallRadius * 1.1f)
+            + transform.TransformDirection(ballPawOffset);
+
+        float pawLift = Mathf.Max(0f, pawPos.y - (transform.position.y + playBallRadius * 2.5f));
+        targetPos.y = playBallGroundY + Mathf.Clamp(pawLift * 0.4f, 0f, playBallRadius * 1.6f);
+
+        Vector3 nextPos = Vector3.Lerp(attachedBall.position, targetPos, Time.deltaTime * 16f);
+        Vector3 flatDelta = new Vector3(nextPos.x - lastBallFollowPos.x, 0f, nextPos.z - lastBallFollowPos.z);
+        attachedBall.position = nextPos;
+
+        float dist = flatDelta.magnitude;
+        if (dist > 0.0001f && playBallRadius > 0.001f)
+        {
+            Vector3 rollAxis = Vector3.Cross(Vector3.up, flatDelta.normalized);
+            float angleDeg = (dist / playBallRadius) * Mathf.Rad2Deg;
+            attachedBall.Rotate(rollAxis, angleDeg, Space.World);
+        }
+
+        lastBallFollowPos = nextPos;
+    }
+
+    void CacheEyelidBlendShapes()
+    {
+        eyelidSmr = null;
+        rightBlinkIndex = -1;
+        leftBlinkIndex = -1;
+
+        foreach (SkinnedMeshRenderer smr in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr == null || smr.sharedMesh == null || smr.sharedMesh.blendShapeCount == 0) continue;
+
+            int rIdx = -1;
+            int lIdx = -1;
+            Mesh mesh = smr.sharedMesh;
+            for (int i = 0; i < mesh.blendShapeCount; i++)
+            {
+                string shapeName = mesh.GetBlendShapeName(i);
+                if (shapeName.EndsWith("R_blink", System.StringComparison.OrdinalIgnoreCase))
+                    rIdx = i;
+                else if (shapeName.EndsWith("L_blink", System.StringComparison.OrdinalIgnoreCase))
+                    lIdx = i;
+            }
+
+            if (rIdx >= 0 || lIdx >= 0)
+            {
+                eyelidSmr = smr;
+                rightBlinkIndex = rIdx;
+                leftBlinkIndex = lIdx;
+                if (smr.gameObject.activeInHierarchy) break;
+            }
+        }
+    }
+
+    void UpdateSleepEyelids()
+    {
+        if (!closeEyesWhenSleeping || eyelidSmr == null) return;
+
+        bool eyesShouldClose = isSleeping || currentIdleType == 5;
+        if (!eyesShouldClose && animator != null)
+        {
+            AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+            if (stateInfo.IsName("CAT_SLEEP"))
+                eyesShouldClose = true;
+        }
+
+        float targetWeight = eyesShouldClose ? 100f : 0f;
+        currentBlinkWeight = Mathf.MoveTowards(currentBlinkWeight, targetWeight, sleepBlinkSpeed * Time.deltaTime);
+
+        if (rightBlinkIndex >= 0)
+            eyelidSmr.SetBlendShapeWeight(rightBlinkIndex, currentBlinkWeight);
+        if (leftBlinkIndex >= 0)
+            eyelidSmr.SetBlendShapeWeight(leftBlinkIndex, currentBlinkWeight);
+    }
+
     void UpdateAnimation()
     {
         if (animator == null || agent == null) return;
 
         animator.SetBool("IsEating", isEating);
+        if (hasIsDrinkingParam)
+            animator.SetBool("IsDrinking", isDrinking);
         animator.SetBool("IsSleeping", isSleeping);
         animator.SetBool("IsJumping", isJumping);
 
@@ -623,7 +1143,7 @@ public class CatController : MonoBehaviour
         {
             animator.SetFloat("Vert", 0f, 0.1f, Time.deltaTime);
             animator.SetFloat("State", 0f, 0.1f, Time.deltaTime);
-            animator.SetInteger("IdleType", (isWaiting && !isEating && !isSleeping) ? currentIdleType : 0);
+            animator.SetInteger("IdleType", (isWaiting && !isEating && !isDrinking && !isSleeping) ? currentIdleType : 0);
         }
         else
         {
