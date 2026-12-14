@@ -5,6 +5,8 @@ public class VRFoodBowl : MonoBehaviour
     [Header("Referensi AI Hewan (Isi Salah Satu)")]
     public DogController dogAI;
     public CatController catAI;
+    [Tooltip("Centang jika bowl ini adalah tempat minum (untuk animasi minum CAT_DRINK pada kucing)")]
+    public bool isWaterBowl = false;
 
     [Header("Visual Makanan di Dalam Bowl")]
     [Tooltip("Objek visual tumpukan makanan di dalam bowl yang akan naik/membesar saat diisi")]
@@ -61,13 +63,24 @@ public class VRFoodBowl : MonoBehaviour
 
         if (catAI != null)
         {
-            // Kucing mendekat dan menunggu di pinggir bowl selama diisi
-            catAI.NotifyFoodPouring(transform, this);
-
-            // Kucing baru mulai makan setelah bowl penuh 100%
-            if (IsFull)
+            if (isWaterBowl)
             {
-                catAI.NotifyFoodFull();
+                catAI.NotifyWaterPouring(transform, this);
+                if (IsFull)
+                {
+                    catAI.NotifyWaterFull();
+                }
+            }
+            else
+            {
+                // Kucing mendekat dan menunggu di pinggir bowl selama diisi
+                catAI.NotifyFoodPouring(transform, this);
+
+                // Kucing baru mulai makan setelah bowl penuh 100%
+                if (IsFull)
+                {
+                    catAI.NotifyFoodFull();
+                }
             }
         }
     }

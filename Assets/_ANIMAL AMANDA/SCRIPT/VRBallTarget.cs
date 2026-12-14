@@ -17,6 +17,12 @@ public class VRBallTarget : MonoBehaviour
     public BallOwner targetAnimal = BallOwner.DogOnly;
     public DogController dogAI;
     public CatController catAI;
+    [Tooltip("Jika dicentang dan Target Animal mengizinkan kucing, lemparan bola akan diberitahukan ke semua kucing yang memakai bola ini (mis. KITTY_KEL2 & KITTY_KEL7)")]
+    public bool notifyAllMatchingCats = true;
+    [Tooltip("Jika dicentang, hanya kucing yang Dedicated Ball-nya diisi bola ini yang akan merespons (kucing dengan Dedicated Ball kosong akan mengabaikan)")]
+    public bool requireDedicatedBallMatch = true;
+
+    [HideInInspector] public CatController activePlayingCat;
     [Tooltip("Pengali kekuatan lemparan bola")]
     public float throwMultiplier = 1.5f;
     [Tooltip("Kecepatan minimal (m/s) agar dianggap lemparan; jika lebih pelan dari ini dianggap dijatuhkan (drop)")]
@@ -47,6 +53,52 @@ public class VRBallTarget : MonoBehaviour
 
         if (targetAnimal != BallOwner.DogOnly && catAI == null)
             catAI = FindFirstObjectByType<CatController>();
+    }
+
+    public bool TryClaimByCat(CatController cat)
+    {
+        if (cat == null) return false;
+        if (activePlayingCat != null && activePlayingCat != cat) return false;
+        activePlayingCat = cat;
+        return true;
+    }
+
+    public void ReleaseCatClaim(CatController cat)
+    {
+        if (activePlayingCat == cat)
+            activePlayingCat = null;
+    }
+
+    public bool IsClaimedByOtherCat(CatController cat)
+    {
+        return activePlayingCat != null && activePlayingCat != cat;
+    }
+
+    private void NotifyMatchingCats(System.Action<CatController> action)
+    {
+        if (targetAnimal == BallOwner.DogOnly) return;
+
+        if (notifyAllMatchingCats)
+        {
+            CatController[] allCats = FindObjectsByType<CatController>(FindObjectsSortMode.None);
+            foreach (CatController c in allCats)
+            {
+                if (c == null || !c.isActiveAndEnabled || !c.canPlayWithBall) continue;
+
+                bool ballMatches = requireDedicatedBallMatch
+                    ? c.dedicatedBall == transform
+                    : (c.dedicatedBall == null || c.dedicatedBall == transform);
+
+                if (ballMatches)
+                {
+                    action(c);
+                }
+            }
+        }
+        else if (catAI != null && catAI.canPlayWithBall)
+        {
+            action(catAI);
+        }
     }
 
     void Start()
@@ -104,10 +156,8 @@ public class VRBallTarget : MonoBehaviour
             dogAI.OnBallLost(lostPosition);
         }
 
-        if (targetAnimal != BallOwner.DogOnly && catAI != null)
-        {
-            catAI.OnBallLost();
-        }
+        activePlayingCat = null;
+        NotifyMatchingCats(c => c.OnBallLost());
     }
 
     private void OnBallGrabbed(SelectEnterEventArgs args)
@@ -122,10 +172,8 @@ public class VRBallTarget : MonoBehaviour
             dogAI.OnBallGrabbedByPlayer(transform);
         }
 
-        if (targetAnimal != BallOwner.DogOnly && catAI != null)
-        {
-            catAI.OnBallGrabbedByPlayer(transform);
-        }
+        activePlayingCat = null;
+        NotifyMatchingCats(c => c.OnBallGrabbedByPlayer(transform));
     }
 
     private void OnBallReleased(SelectExitEventArgs args)
@@ -161,9 +209,10 @@ public class VRBallTarget : MonoBehaviour
             }
         }
 
-        if (targetAnimal != BallOwner.DogOnly && catAI != null && releaseSpeed >= minThrowSpeed)
+        if (targetAnimal != BallOwner.DogOnly && releaseSpeed >= minThrowSpeed)
         {
-            catAI.OnBallThrown(transform);
+            activePlayingCat = null;
+            NotifyMatchingCats(c => c.OnBallThrown(transform));
         }
     }
 }

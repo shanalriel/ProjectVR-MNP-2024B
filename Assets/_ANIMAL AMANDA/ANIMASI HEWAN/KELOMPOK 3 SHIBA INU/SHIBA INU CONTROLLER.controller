@@ -1,5 +1,23 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8820179763842303704
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: b263c12b0a6fcaf49aea6723b97a59a7, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 1
+  trimDuration: 10
 --- !u!1101 &-8813307999214234636
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -25,6 +43,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-8808397933400237233
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ded9bdf6701569646b98f586f6f4e864, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 0
+  trimDuration: 4
 --- !u!1101 &-8492465965470433603
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -90,7 +126,9 @@ AnimatorState:
   - {fileID: -1134205649236618966}
   - {fileID: -8492465965470433603}
   - {fileID: 7281051304288535640}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: 2163939510125924108}
+  - {fileID: 4304235826429355344}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -130,6 +168,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-7590742833583512605
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 65
+  trimDuration: 68
 --- !u!1102 &-7583080908319363108
 AnimatorState:
   serializedVersion: 6
@@ -154,7 +210,11 @@ AnimatorState:
   - {fileID: -2919958634573959719}
   - {fileID: 1117936401197525886}
   - {fileID: 3418143576007097265}
-  m_StateMachineBehaviours: []
+  - {fileID: 8954130742290490527}
+  - {fileID: -84405028460048740}
+  - {fileID: -7429726762499724959}
+  m_StateMachineBehaviours:
+  - {fileID: -8820179763842303704}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -169,6 +229,31 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!1101 &-7429726762499724959
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions:
+  - m_ConditionMode: 6
+    m_ConditionEvent: IdleType
+    m_EventTreshold: 10
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -6400239254330493063}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0
+  m_TransitionOffset: 0
+  m_ExitTime: 0
+  m_HasExitTime: 0
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
 --- !u!1101 &-7386624754811008667
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -223,10 +308,10 @@ AnimatorStateMachine:
     m_Position: {x: -250, y: -290, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 5105771951108218276}
-    m_Position: {x: 230, y: -260, z: 0}
+    m_Position: {x: 410, y: -390, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -4902823052994975023}
-    m_Position: {x: 10, y: 330, z: 0}
+    m_Position: {x: -260, y: 410, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -8013713447481715948}
     m_Position: {x: 1390, y: 50, z: 0}
@@ -238,25 +323,34 @@ AnimatorStateMachine:
     m_Position: {x: -510, y: 80, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 3130931293358090817}
-    m_Position: {x: -300, y: 330, z: 0}
+    m_Position: {x: -570, y: 410, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -3525279311501148662}
-    m_Position: {x: -370, y: 190, z: 0}
+    m_Position: {x: -540, y: 190, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -4142699630751029704}
-    m_Position: {x: 540, y: 350, z: 0}
+    m_Position: {x: 650, y: 390, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 3849283916367391393}
-    m_Position: {x: 290, y: 350, z: 0}
+    m_Position: {x: 470, y: 440, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 8143451806442830771}
-    m_Position: {x: 140, y: -280, z: 0}
+    m_Position: {x: 110, y: -290, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 5424863748985518912}
-    m_Position: {x: 440, y: -180, z: 0}
+    m_Position: {x: 410, y: -270, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 3918122812633191133}
-    m_Position: {x: -320, y: 320, z: 0}
+    m_Position: {x: -350, y: 240, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: 4503365966529277434}
+    m_Position: {x: -10, y: 410, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: 2481824757225430264}
+    m_Position: {x: 210, y: 420, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: -6400239254330493063}
+    m_Position: {x: 580, y: 580, z: 0}
   m_ChildStateMachines: []
   m_AnyStateTransitions:
   - {fileID: -7386624754811008667}
@@ -268,6 +362,24 @@ AnimatorStateMachine:
   m_ExitPosition: {x: 480, y: 650, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
   m_DefaultState: {fileID: -7583080908319363108}
+--- !u!114 &-7245155719627459054
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: 8cab584f301b4cf498d270ecd2e7a459, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 18
+  trimDuration: 20
 --- !u!1101 &-7140839638944601713
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -318,6 +430,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-6978338561251692705
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 9
+  trimDuration: 11
 --- !u!1101 &-6714205103790528029
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -365,6 +495,52 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-6534985095321549228
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: b263c12b0a6fcaf49aea6723b97a59a7, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 2
+  trimDuration: 8
+--- !u!1102 &-6400239254330493063
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SPECIAL_ANIMATION
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: -260225070458377852}
+  m_StateMachineBehaviours:
+  - {fileID: 6493253421204100316}
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 1
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: -6787179502683536743, guid: a8b50a4178ae75f428e62cb8166750c9, type: 3}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &-5958307903783603899
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -390,6 +566,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-5512069325125526474
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 0}
+  volume: 1
+  loopSound: 0
+  delay: 0
+  startTime: 0
+  trimDuration: 0
 --- !u!1101 &-5288117719785385146
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -433,7 +627,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -6714205103790528029}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: 6800958293512738105}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -448,6 +643,24 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!114 &-4857010061472086769
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: 8cab584f301b4cf498d270ecd2e7a459, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 2
+  trimDuration: 5
 --- !u!1101 &-4727918991834078136
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -510,7 +723,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: 5337154394488967287}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -7245155719627459054}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -587,7 +801,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -3588651886724569253}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -3170721688470648857}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -641,7 +856,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: 7810520184793630199}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: 2882901728034761815}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -656,6 +872,24 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!114 &-3170721688470648857
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: 93d05b13b0a15744f933be3d2e6ef3ea, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 0
+  trimDuration: 0
 --- !u!1101 &-2919958634573959719
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -681,6 +915,49 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!1101 &-2729143461656971076
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions:
+  - m_ConditionMode: 7
+    m_ConditionEvent: IdleType
+    m_EventTreshold: 8
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -7583080908319363108}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.25
+  m_TransitionOffset: 0
+  m_ExitTime: 0.68421054
+  m_HasExitTime: 0
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
+--- !u!114 &-2706289267093300662
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 65
+  trimDuration: 73
 --- !u!1101 &-2073503561946241334
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -712,6 +989,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-1788030830052331919
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 60
+  trimDuration: 65
 --- !u!1102 &-1716957466014058054
 AnimatorState:
   serializedVersion: 6
@@ -724,7 +1019,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -3878977594641474868}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -6978338561251692705}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -780,7 +1076,8 @@ AnimatorState:
   m_Transitions:
   - {fileID: 145425391386378798}
   - {fileID: 5819298654541839530}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -7590742833583512605}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -795,6 +1092,56 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!1101 &-260225070458377852
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions:
+  - m_ConditionMode: 7
+    m_ConditionEvent: IdleType
+    m_EventTreshold: 10
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -7583080908319363108}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0
+  m_TransitionOffset: 0.49999332
+  m_ExitTime: 1
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
+--- !u!1101 &-84405028460048740
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions:
+  - m_ConditionMode: 6
+    m_ConditionEvent: IdleType
+    m_EventTreshold: 9
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: 2481824757225430264}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.25
+  m_TransitionOffset: 0
+  m_ExitTime: 0.5
+  m_HasExitTime: 0
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
 --- !u!91 &9100000
 AnimatorController:
   m_ObjectHideFlags: 0
@@ -899,7 +1246,8 @@ AnimatorState:
   - {fileID: 4949331959213035432}
   - {fileID: -8813307999214234636}
   - {fileID: 6023768050338941395}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -8808397933400237233}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -989,6 +1337,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &2163939510125924108
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: b263c12b0a6fcaf49aea6723b97a59a7, type: 3}
+  volume: 1
+  loopSound: 0
+  delay: 0
+  startTime: 60
+  trimDuration: 65
 --- !u!1101 &2196890470159126718
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1020,6 +1386,34 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!1102 &2481824757225430264
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DOG_HOWLING
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: 5153556599691753683}
+  m_StateMachineBehaviours:
+  - {fileID: -1788030830052331919}
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 1
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: -6814507371375956825, guid: e14366d3352ac0f43bb5e8addc1769ab, type: 3}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &2761012041648248490
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1045,6 +1439,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &2882901728034761815
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: b263c12b0a6fcaf49aea6723b97a59a7, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 22
+  trimDuration: 28
 --- !u!1102 &3130931293358090817
 AnimatorState:
   serializedVersion: 6
@@ -1166,7 +1578,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: 8385428975862742800}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: 5540894682427774414}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -1193,7 +1606,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -7140839638944601713}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -2706289267093300662}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -1220,7 +1634,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -8143071166241552616}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -4857010061472086769}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -1235,6 +1650,24 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!114 &4304235826429355344
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ded9bdf6701569646b98f586f6f4e864, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 19
+  trimDuration: 22
 --- !u!1101 &4395749969622932935
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1260,6 +1693,34 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!1102 &4503365966529277434
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DOG_SIT_BREATH
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: -2729143461656971076}
+  m_StateMachineBehaviours:
+  - {fileID: -6534985095321549228}
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 1
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: -6814507371375956825, guid: aee4bba27217ec444abafa6b5856d4ba, type: 3}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &4677975845921421911
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1285,6 +1746,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &4902746320738020160
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 0.566
+  loopSound: 1
+  delay: 0
+  startTime: 0
+  trimDuration: 10
 --- !u!1101 &4949331959213035432
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1325,7 +1804,8 @@ AnimatorState:
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -4530699004563268093}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: 4902746320738020160}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -1340,6 +1820,31 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!1101 &5153556599691753683
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions:
+  - m_ConditionMode: 7
+    m_ConditionEvent: IdleType
+    m_EventTreshold: 9
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -7583080908319363108}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.25
+  m_TransitionOffset: 0
+  m_ExitTime: 0.85365856
+  m_HasExitTime: 0
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
 --- !u!1101 &5337154394488967287
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1393,6 +1898,24 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!114 &5540894682427774414
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 50
+  trimDuration: 53
 --- !u!1102 &5683341323942332764
 AnimatorState:
   serializedVersion: 6
@@ -1408,7 +1931,8 @@ AnimatorState:
   - {fileID: -2073503561946241334}
   - {fileID: 2196890470159126718}
   - {fileID: 7363139461708130932}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: 7187767055768392034}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -1563,6 +2087,42 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &6493253421204100316
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: 36118b20ce85346408ef93246694d0cd, type: 3}
+  volume: 1
+  loopSound: 0
+  delay: 0
+  startTime: 3.8
+  trimDuration: 8
+--- !u!114 &6800958293512738105
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: ecb9b1c9434d0f249add2f561da78d3f, type: 3}
+  volume: 1
+  loopSound: 0
+  delay: 0
+  startTime: 5
+  trimDuration: 8
 --- !u!1101 &6950028497108708446
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1613,6 +2173,24 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &7187767055768392034
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a15f4d3a97667429a9980aa73626bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAnimationAudio
+  soundClip: {fileID: 8300000, guid: d47d9209c839d284684d5b6787c99b18, type: 3}
+  volume: 1
+  loopSound: 1
+  delay: 0
+  startTime: 0
+  trimDuration: 4
 --- !u!1101 &7281051304288535640
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1798,6 +2376,31 @@ AnimatorStateTransition:
   m_TransitionDuration: 0.2
   m_TransitionOffset: 0
   m_ExitTime: 0.75
+  m_HasExitTime: 0
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
+--- !u!1101 &8954130742290490527
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions:
+  - m_ConditionMode: 6
+    m_ConditionEvent: IdleType
+    m_EventTreshold: 8
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: 4503365966529277434}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.25
+  m_TransitionOffset: 0
+  m_ExitTime: 0.5
   m_HasExitTime: 0
   m_HasFixedDuration: 1
   m_InterruptionSource: 0
