@@ -5,11 +5,16 @@ using System;
 
 public class AlbumManager : MonoBehaviour
 {
-    [Header("Album Settings")]
+    [Header("Animal Album Settings")]
     public int maxPhotosPerAnimal = 6;
+
+    [Header("Environment Album Settings")]
+    public int maxEnvironmentPhotos = 12;
 
     private string albumFolder =
         @"D:\Git\ProjectVR-MNP-2024B\Assets\Camera Settings\CameraSystem\AnimalAlbum";
+
+    private const string ENVIRONMENT = "Environment";
 
     void Awake()
     {
@@ -18,30 +23,41 @@ public class AlbumManager : MonoBehaviour
         Debug.Log("Album location: " + albumFolder);
     }
 
-    string GetAnimalFolder(string animalName)
+    string GetAlbumFolder(string albumName)
     {
-        string folder = Path.Combine(albumFolder, animalName);
+        string folder = Path.Combine(albumFolder, albumName);
 
         Directory.CreateDirectory(folder);
 
         return folder;
     }
 
-    public int GetPhotoCount(string animalName)
+    public int GetPhotoCount(string albumName)
     {
-        string folder = GetAnimalFolder(animalName);
+        string folder = GetAlbumFolder(albumName);
 
         string[] photos = Directory.GetFiles(folder, "*.png");
 
         return photos.Length;
     }
 
-    public bool CanAddPhoto(string animalName)
+    public bool CanAddPhoto(string albumName)
     {
-        return GetPhotoCount(animalName) < maxPhotosPerAnimal;
+        int maxPhotos;
+
+        if (albumName == ENVIRONMENT)
+        {
+            maxPhotos = maxEnvironmentPhotos;
+        }
+        else
+        {
+            maxPhotos = maxPhotosPerAnimal;
+        }
+
+        return GetPhotoCount(albumName) < maxPhotos;
     }
 
-    public bool SaveToAlbum(string animalName, Texture2D photo)
+    public bool SaveToAlbum(string albumName, Texture2D photo)
     {
         if (photo == null)
         {
@@ -49,15 +65,15 @@ public class AlbumManager : MonoBehaviour
             return false;
         }
 
-        if (!CanAddPhoto(animalName))
+        if (!CanAddPhoto(albumName))
         {
-            Debug.LogWarning("Album " + animalName + " sudah penuh!");
+            Debug.LogWarning("Album " + albumName + " sudah penuh!");
             return false;
         }
 
         try
         {
-            string folder = GetAnimalFolder(animalName);
+            string folder = GetAlbumFolder(albumName);
 
             string filename = "Photo_" +
                 DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") +
@@ -70,7 +86,7 @@ public class AlbumManager : MonoBehaviour
             File.WriteAllBytes(path, imageData);
 
             Debug.Log("Foto berhasil masuk album " +
-                animalName + ": " + path);
+                albumName + ": " + path);
 
             return true;
         }
@@ -81,9 +97,9 @@ public class AlbumManager : MonoBehaviour
         }
     }
 
-    public string[] GetAnimalPhotos(string animalName)
+    public string[] GetAnimalPhotos(string albumName)
     {
-        string folder = GetAnimalFolder(animalName);
+        string folder = GetAlbumFolder(albumName);
 
         string[] photos = Directory.GetFiles(folder, "*.png");
 
