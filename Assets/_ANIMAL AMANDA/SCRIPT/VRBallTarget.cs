@@ -85,9 +85,10 @@ public class VRBallTarget : MonoBehaviour
             {
                 if (c == null || !c.isActiveAndEnabled || !c.canPlayWithBall) continue;
 
+                bool hasDedicated = c.HasDedicatedBalls();
                 bool ballMatches = requireDedicatedBallMatch
-                    ? c.dedicatedBall == transform
-                    : (c.dedicatedBall == null || c.dedicatedBall == transform);
+                    ? (hasDedicated && c.MatchesDedicatedBall(transform))
+                    : (!hasDedicated || c.MatchesDedicatedBall(transform));
 
                 if (ballMatches)
                 {
