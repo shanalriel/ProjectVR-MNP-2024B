@@ -40,6 +40,16 @@ public class CameraController : MonoBehaviour
     [Header("Animal Detection")]
     public AnimalDetector animalDetector;
 
+    [Header("Shutter Sound")]
+    private AudioSource shutterAudio;
+
+    [Header("Easter Egg - Sigit")]
+    public Animator sigitAnimator;
+
+    private int shutterClickCount = 0;
+
+    private const string ENVIRONMENT = "Environment";
+
     private bool isCameraActive = false;
     private bool isCapturing = false;
 
@@ -50,6 +60,8 @@ public class CameraController : MonoBehaviour
 
     void Awake()
     {
+        shutterAudio = GetComponent<AudioSource>();
+
         if (cameraVisualRoot != null)
         {
             cameraRenderers =
@@ -134,8 +146,15 @@ public class CameraController : MonoBehaviour
 
     public void CapturePhoto()
     {
+        Debug.Log("TES: CapturePhoto terpanggil!");
+
         if (!isCameraActive || isCapturing)
+        {
+            Debug.LogWarning(
+                "TES: Kamera belum aktif atau masih mengambil foto."
+            );
             return;
+        }
 
         if (photoCamera == null || photoRenderTexture == null)
         {
@@ -161,32 +180,57 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        // Deteksi hewan di tengah bidikan kamera
         Transform targetAnimal = animalDetector.DetectAnimal();
 
-        if (targetAnimal == null)
+        string albumName;
+
+        if (targetAnimal != null)
         {
-            Debug.Log("Tidak ada hewan yang dibidik!");
+            albumName = targetAnimal.name;
+            Debug.Log("Hewan terdeteksi: " + albumName);
+        }
+        else
+        {
+            albumName = ENVIRONMENT;
+            Debug.Log("Mengambil foto Environment.");
+        }
+
+        bool canAdd = albumManager.CanAddPhoto(albumName);
+
+        Debug.Log(
+            "TES: Album " + albumName +
+            " bisa menerima foto: " + canAdd
+        );
+
+        if (!canAdd)
+        {
+            ShowAlbumFullNotification(albumName);
             return;
         }
 
-        string animalName = targetAnimal.name;
-
-        Debug.Log("Mengambil foto: " + animalName);
-
-        // Periksa kapasitas album hewan
-        if (!albumManager.CanAddPhoto(animalName))
-        {
-            ShowAlbumFullNotification(animalName);
-            return;
-        }
+        Debug.Log("TES: Memulai proses foto!");
 
         isCapturing = true;
-        StartCoroutine(SavePhoto(targetAnimal));
+
+        // Memainkan suara shutter
+        if (shutterAudio != null)
+        {
+            shutterAudio.Play();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "Audio Source belum ditemukan di CameraController!"
+            );
+        }
+
+        StartCoroutine(SavePhoto(albumName));
     }
 
-    IEnumerator SavePhoto(Transform targetAnimal)
+    IEnumerator SavePhoto(string albumName)
     {
+        Debug.Log("TES: SavePhoto dimulai!");
+
         yield return new WaitForEndOfFrame();
 
         Texture2D photo = new Texture2D(
@@ -217,12 +261,9 @@ public class CameraController : MonoBehaviour
 
             RenderTexture.active = previous;
 
-            string animalName = targetAnimal.name;
-
-            // Simpan foto ke folder Capture
             Directory.CreateDirectory(saveFolder);
 
-            string filename = animalName + "_" +
+            string filename = albumName + "_" +
                 System.DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") +
                 ".png";
 
@@ -232,25 +273,29 @@ public class CameraController : MonoBehaviour
 
             Debug.Log("Photo saved: " + path);
 
-            // Simpan foto ke album hewan
             bool albumSaved =
-                albumManager.SaveToAlbum(animalName, photo);
+                albumManager.SaveToAlbum(albumName, photo);
+
+            Debug.Log(
+                "TES: Hasil penyimpanan album = " + albumSaved
+            );
 
             if (!albumSaved)
             {
                 Debug.LogWarning(
-                    "Foto tidak berhasil disimpan ke album " + animalName
+                    "Foto tidak berhasil disimpan ke album " + albumName
                 );
                 yield break;
             }
 
-            Debug.Log(
-                "Foto berhasil masuk album " + animalName
-            );
+            // Hitung foto yang berhasil masuk album
+            TriggerSigitEasterEgg();
 
-            // Cetak foto menggunakan Polaroid Printer
+            Debug.Log("Foto berhasil masuk album " + albumName);
+
             if (polaroidPrinter != null)
             {
+                Debug.Log("TES: Memanggil Polaroid Printer!");
                 polaroidPrinter.PrintPhoto(photo);
             }
             else
@@ -261,6 +306,7 @@ public class CameraController : MonoBehaviour
             }
 
             ShowSaveNotification();
+            Debug.Log("TES: Notifikasi berhasil dipanggil!");
         }
         catch (System.Exception e)
         {
@@ -276,7 +322,31 @@ public class CameraController : MonoBehaviour
         }
     }
 
-    // NOTIFIKASI FOTO BERHASIL
+    void TriggerSigitEasterEgg()
+    {
+        shutterClickCount++;
+
+        Debug.Log("Shutter count: " + shutterClickCount);
+
+        if (shutterClickCount >= 3)
+        {
+            shutterClickCount = 0;
+
+            if (sigitAnimator != null)
+            {
+                sigitAnimator.Play("SPECIAL_ANIMATION", 0, 0f);
+
+                Debug.Log("EASTER EGG! Sigit berdiri!");
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "Animator Sigit belum dihubungkan!"
+                );
+            }
+        }
+    }
+
     void ShowSaveNotification()
     {
         if (saveSuccessUI == null)
@@ -299,8 +369,7 @@ public class CameraController : MonoBehaviour
         notificationCoroutine = null;
     }
 
-    // NOTIFIKASI ALBUM PENUH
-    void ShowAlbumFullNotification(string animalName)
+    void ShowAlbumFullNotification(string albumName)
     {
         if (albumFullUI == null || albumFullText == null)
         {
@@ -313,9 +382,16 @@ public class CameraController : MonoBehaviour
         if (albumFullCoroutine != null)
             StopCoroutine(albumFullCoroutine);
 
-        // Nama hewan berubah otomatis sesuai hewan yang dibidik
-        albumFullText.text =
-            "6/6\nAlbum " + animalName.ToUpper() + " penuh.";
+        if (albumName == ENVIRONMENT)
+        {
+            albumFullText.text =
+                "12/12\nAlbum Environment penuh.";
+        }
+        else
+        {
+            albumFullText.text =
+                "6/6\nAlbum " + albumName + " penuh.";
+        }
 
         albumFullCoroutine =
             StartCoroutine(AlbumFullNotificationRoutine());

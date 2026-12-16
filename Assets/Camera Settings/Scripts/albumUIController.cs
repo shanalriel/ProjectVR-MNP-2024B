@@ -1,7 +1,6 @@
 
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 using System.IO;
 
 public class AlbumUIController : MonoBehaviour
@@ -13,8 +12,13 @@ public class AlbumUIController : MonoBehaviour
     public GameObject albumPick;
     public GameObject albumView;
 
+    [Header("Album Name Images")]
+    public Image albumNameImage;
+
+    public Sprite[] animalNameSprites;
+    public Sprite environmentNameSprite;
+
     [Header("Review UI")]
-    public TMP_Text animalNameText;
     public Image[] photoSlots;
 
     [Header("Photo Preview")]
@@ -27,17 +31,21 @@ public class AlbumUIController : MonoBehaviour
 
     private string[] animalNames =
     {
-        "duck", "Fox", "Furseal",
-        "goose", "sheep", "rabbit"
+        "Tuxedo",
+        "Rahmat",
+        "Sigit Blender",
+        "Kyo Sohma",
+        "Kitty",
+        "CalicoJun"
     };
 
-    private string[] displayNames =
-    {
-        "Bebek", "Rubah", "Anjing Laut",
-        "Angsa", "Domba", "Kelinci"
-    };
+    private const string ENVIRONMENT = "Environment";
 
     private int currentAnimalIndex = 0;
+    private int environmentPageIndex = 0;
+
+    private bool isEnvironmentMode = false;
+
     private int selectedPhotoIndex = -1;
 
     private Sprite[] loadedSprites = new Sprite[6];
@@ -68,11 +76,29 @@ public class AlbumUIController : MonoBehaviour
         }
     }
 
+    // =========================
+    // OPEN / CLOSE ALBUM
+    // =========================
+
     public void OpenAlbumMenu()
     {
+        isEnvironmentMode = false;
+
         albumPick.SetActive(true);
         albumView.SetActive(false);
+
         ClosePhotoPreview();
+    }
+
+    public void OpenEnvironmentAlbum()
+    {
+        isEnvironmentMode = true;
+        environmentPageIndex = 0;
+
+        albumPick.SetActive(false);
+        albumView.SetActive(true);
+
+        DisplayCurrentEnvironmentPage();
     }
 
     public void CloseAlbum()
@@ -85,17 +111,28 @@ public class AlbumUIController : MonoBehaviour
 
     public void BackToAnimalSelection()
     {
+        if (isEnvironmentMode)
+        {
+            CloseAlbum();
+            return;
+        }
+
         ClosePhotoPreview();
 
         albumView.SetActive(false);
         albumPick.SetActive(true);
     }
 
+    // =========================
+    // ANIMAL ALBUM
+    // =========================
+
     public void SelectAnimal(int index)
     {
         if (index < 0 || index >= animalNames.Length)
             return;
 
+        isEnvironmentMode = false;
         currentAnimalIndex = index;
 
         albumPick.SetActive(false);
@@ -104,15 +141,21 @@ public class AlbumUIController : MonoBehaviour
         DisplayCurrentAnimal();
     }
 
-    public void SelectDuck() { SelectAnimal(0); }
-    public void SelectFox() { SelectAnimal(1); }
-    public void SelectFurseal() { SelectAnimal(2); }
-    public void SelectGoose() { SelectAnimal(3); }
-    public void SelectSheep() { SelectAnimal(4); }
-    public void SelectRabbit() { SelectAnimal(5); }
+    public void SelectTuxedo() { SelectAnimal(0); }
+    public void SelectRahmat() { SelectAnimal(1); }
+    public void SelectSigitBlender() { SelectAnimal(2); }
+    public void SelectKyoSohma() { SelectAnimal(3); }
+    public void SelectKitty() { SelectAnimal(4); }
+    public void SelectCalicoJun() { SelectAnimal(5); }
 
     public void PreviousAnimal()
     {
+        if (isEnvironmentMode)
+        {
+            PreviousEnvironmentPage();
+            return;
+        }
+
         currentAnimalIndex--;
 
         if (currentAnimalIndex < 0)
@@ -123,6 +166,12 @@ public class AlbumUIController : MonoBehaviour
 
     public void NextAnimal()
     {
+        if (isEnvironmentMode)
+        {
+            NextEnvironmentPage();
+            return;
+        }
+
         currentAnimalIndex++;
 
         if (currentAnimalIndex >= animalNames.Length)
@@ -137,8 +186,14 @@ public class AlbumUIController : MonoBehaviour
 
         string animal = animalNames[currentAnimalIndex];
 
-        if (animalNameText != null)
-            animalNameText.text = displayNames[currentAnimalIndex];
+        if (albumNameImage != null &&
+            animalNameSprites != null &&
+            currentAnimalIndex < animalNameSprites.Length)
+        {
+            albumNameImage.sprite = animalNameSprites[currentAnimalIndex];
+            albumNameImage.enabled = true;
+            albumNameImage.preserveAspect = true;
+        }
 
         if (albumManager == null)
         {
@@ -150,62 +205,142 @@ public class AlbumUIController : MonoBehaviour
 
         for (int i = 0; i < photoSlots.Length && i < 6; i++)
         {
-            if (photoSlots[i] == null)
-                continue;
-
-            Button slotButton = photoSlots[i].GetComponent<Button>();
-
             if (i >= photos.Length)
-            {
-                if (slotButton != null)
-                    slotButton.interactable = false;
-
                 continue;
-            }
 
-            byte[] imageData = File.ReadAllBytes(photos[i]);
-            Texture2D texture = new Texture2D(2, 2);
-
-            if (texture.LoadImage(imageData))
-            {
-                Sprite newSprite = Sprite.Create(
-                    texture,
-                    new Rect(0, 0, texture.width, texture.height),
-                    new Vector2(0.5f, 0.5f)
-                );
-
-                loadedSprites[i] = newSprite;
-                currentPhotoPaths[i] = photos[i];
-
-                photoSlots[i].sprite = newSprite;
-                photoSlots[i].enabled = true;
-                photoSlots[i].preserveAspect = true;
-
-                if (slotButton != null)
-                {
-                    int slotIndex = i;
-
-                    slotButton.onClick.RemoveAllListeners();
-
-                    slotButton.onClick.AddListener(
-                        () => OpenPhotoPreview(slotIndex)
-                    );
-
-                    slotButton.interactable = true;
-                }
-            }
-            else
-            {
-                Destroy(texture);
-                Debug.LogWarning("Gagal membaca foto: " + photos[i]);
-            }
+            LoadPhotoIntoSlot(i, photos[i]);
         }
 
         Debug.Log(
-            "Album " + displayNames[currentAnimalIndex] +
+            "Album " + animal +
             " menampilkan " + photos.Length + "/6 foto."
         );
     }
+
+    // =========================
+    // ENVIRONMENT ALBUM
+    // =========================
+
+    public void DisplayCurrentEnvironmentPage()
+    {
+        ClearPhotoSlots();
+
+        if (albumNameImage != null)
+        {
+            albumNameImage.sprite = environmentNameSprite;
+            albumNameImage.enabled = environmentNameSprite != null;
+            albumNameImage.preserveAspect = true;
+        }
+
+        if (albumManager == null)
+        {
+            Debug.LogError("Album Manager belum dihubungkan!");
+            return;
+        }
+
+        string[] photos = albumManager.GetAnimalPhotos(ENVIRONMENT);
+
+        int startIndex = environmentPageIndex * 6;
+
+        for (int i = 0; i < photoSlots.Length && i < 6; i++)
+        {
+            int photoIndex = startIndex + i;
+
+            if (photoIndex >= photos.Length)
+                continue;
+
+            LoadPhotoIntoSlot(i, photos[photoIndex]);
+        }
+
+        Debug.Log(
+            "Environment Page " + (environmentPageIndex + 1) +
+            " menampilkan " +
+            Mathf.Max(0, Mathf.Min(6, photos.Length - startIndex)) +
+            "/6 foto."
+        );
+    }
+
+    public void PreviousEnvironmentPage()
+    {
+        if (!isEnvironmentMode)
+            return;
+
+        if (environmentPageIndex > 0)
+        {
+            environmentPageIndex--;
+            DisplayCurrentEnvironmentPage();
+        }
+    }
+
+    public void NextEnvironmentPage()
+    {
+        if (!isEnvironmentMode || albumManager == null)
+            return;
+
+        string[] photos = albumManager.GetAnimalPhotos(ENVIRONMENT);
+
+        int totalPages = Mathf.Max(1, Mathf.CeilToInt(photos.Length / 6f));
+
+        if (environmentPageIndex < totalPages - 1)
+        {
+            environmentPageIndex++;
+            DisplayCurrentEnvironmentPage();
+        }
+    }
+
+    // =========================
+    // LOAD PHOTO
+    // =========================
+
+    void LoadPhotoIntoSlot(int slotIndex, string photoPath)
+    {
+        if (photoSlots[slotIndex] == null)
+            return;
+
+        byte[] imageData = File.ReadAllBytes(photoPath);
+
+        Texture2D texture = new Texture2D(2, 2);
+
+        if (texture.LoadImage(imageData))
+        {
+            Sprite newSprite = Sprite.Create(
+                texture,
+                new Rect(0, 0, texture.width, texture.height),
+                new Vector2(0.5f, 0.5f)
+            );
+
+            loadedSprites[slotIndex] = newSprite;
+            currentPhotoPaths[slotIndex] = photoPath;
+
+            photoSlots[slotIndex].sprite = newSprite;
+            photoSlots[slotIndex].enabled = true;
+            photoSlots[slotIndex].preserveAspect = true;
+
+            Button slotButton =
+                photoSlots[slotIndex].GetComponent<Button>();
+
+            if (slotButton != null)
+            {
+                int capturedIndex = slotIndex;
+
+                slotButton.onClick.RemoveAllListeners();
+                slotButton.onClick.AddListener(
+                    () => OpenPhotoPreview(capturedIndex)
+                );
+
+                slotButton.interactable = true;
+            }
+        }
+        else
+        {
+            Destroy(texture);
+            Debug.LogWarning("Gagal membaca foto: " + photoPath);
+        }
+    }
+
+    // =========================
+    // PHOTO PREVIEW
+    // =========================
 
     public void OpenPhotoPreview(int index)
     {
@@ -230,46 +365,42 @@ public class AlbumUIController : MonoBehaviour
 
         if (removePhotoButton != null)
             removePhotoButton.interactable = true;
-
-        Debug.Log("Foto nomor " + (index + 1) + " dipilih.");
     }
 
-    // HAPUS FOTO YANG SEDANG DIPILIH
+    // =========================
+    // DELETE PHOTO
+    // =========================
+
     public void DeleteSelectedPhoto()
     {
         if (selectedPhotoIndex < 0 ||
             selectedPhotoIndex >= currentPhotoPaths.Length)
-        {
-            Debug.LogWarning("Belum ada foto yang dipilih!");
             return;
-        }
 
         string photoPath = currentPhotoPaths[selectedPhotoIndex];
 
         if (string.IsNullOrEmpty(photoPath))
-        {
-            Debug.LogWarning("Lokasi foto tidak ditemukan!");
             return;
-        }
 
         if (albumManager == null)
-        {
-            Debug.LogError("Album Manager belum dihubungkan!");
             return;
-        }
 
         bool deleted = albumManager.DeletePhoto(photoPath);
 
         if (deleted)
         {
-            Debug.Log("Foto berhasil dihapus!");
-
             selectedPhotoIndex = -1;
 
-            // Perbarui tampilan album setelah foto dihapus
-            DisplayCurrentAnimal();
+            if (isEnvironmentMode)
+                DisplayCurrentEnvironmentPage();
+            else
+                DisplayCurrentAnimal();
         }
     }
+
+    // =========================
+    // CLEAR UI
+    // =========================
 
     public void ClosePhotoPreview()
     {
@@ -278,16 +409,16 @@ public class AlbumUIController : MonoBehaviour
 
         if (previewImage != null)
             previewImage.sprite = null;
-    }
-
-    void ClearPhotoSlots()
-    {
-        ClosePhotoPreview();
 
         selectedPhotoIndex = -1;
 
         if (removePhotoButton != null)
             removePhotoButton.interactable = false;
+    }
+
+    void ClearPhotoSlots()
+    {
+        ClosePhotoPreview();
 
         for (int i = 0; i < photoSlots.Length; i++)
         {
@@ -305,13 +436,13 @@ public class AlbumUIController : MonoBehaviour
                 }
             }
 
-            currentPhotoPaths[i] = null;
+            if (i < currentPhotoPaths.Length)
+                currentPhotoPaths[i] = null;
 
-            if (loadedSprites[i] != null)
+            if (i < loadedSprites.Length && loadedSprites[i] != null)
             {
                 Destroy(loadedSprites[i].texture);
                 Destroy(loadedSprites[i]);
-
                 loadedSprites[i] = null;
             }
         }

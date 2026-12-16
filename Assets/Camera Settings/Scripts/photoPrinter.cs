@@ -22,6 +22,12 @@ public class PolaroidPrinter : MonoBehaviour
     public float dropDuration = 0.8f;
     public float dropDistance = 0.25f;
 
+    [Header("Printing Sound")]
+    public AudioSource printingAudio;
+
+    [Header("Landing Sound")]
+    public AudioSource landingAudio;
+
     private Vector3 finalPosition;
     private Coroutine printCoroutine;
 
@@ -124,7 +130,10 @@ public class PolaroidPrinter : MonoBehaviour
 
         polaroid.transform.localPosition = startPosition;
 
-        // Tahap 1: Kertas keluar
+        // Tahap 1: Kertas mulai keluar
+        if (printingAudio != null)
+            printingAudio.Play();
+
         float elapsedTime = 0f;
 
         while (elapsedTime < printDuration)
@@ -214,6 +223,10 @@ public class PolaroidPrinter : MonoBehaviour
         }
 
         polaroid.transform.localPosition = endPosition;
+
+        // Suara saat Polaroid mendarat
+        if (landingAudio != null)
+            landingAudio.Play();
 
         // Hapus setelah kertas selesai jatuh
         ClearPhoto();
