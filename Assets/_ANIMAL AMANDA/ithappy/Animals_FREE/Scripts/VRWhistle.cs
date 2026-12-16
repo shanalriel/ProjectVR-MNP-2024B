@@ -10,7 +10,7 @@ public class VRWhistle : MonoBehaviour
     [Tooltip("Opsional: Hubungkan ke tombol controller VR (misal XRI Right Interaction/Activate atau Primary Button)")]
     public InputActionProperty whistleAction;
     [Tooltip("Tombol keyboard untuk langsung memanggil anjing di Simulator")]
-    public Key keyboardShortcut = Key.V;
+    public Key keyboardShortcut = Key.Digit1;
 
     [Header("Efek Suara Siulan (Opsional)")]
     public AudioSource audioSource;
@@ -25,6 +25,10 @@ public class VRWhistle : MonoBehaviour
         if (dogAI == null)
         {
             dogAI = FindFirstObjectByType<DogController>();
+        }
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
         }
     }
 
@@ -44,7 +48,9 @@ public class VRWhistle : MonoBehaviour
         }
 
         bool vrButtonPressed = whistleAction.action != null && whistleAction.action.WasPressedThisFrame();
-        bool keyPressed = Keyboard.current != null && keyboardShortcut != Key.None && Keyboard.current[keyboardShortcut].wasPressedThisFrame;
+        bool keyPressed = Keyboard.current != null && keyboardShortcut != Key.None &&
+            (Keyboard.current[keyboardShortcut].wasPressedThisFrame ||
+             (keyboardShortcut == Key.Digit1 && Keyboard.current.numpad1Key.wasPressedThisFrame));
 
         if ((vrButtonPressed || keyPressed) && cooldownTimer <= 0f)
         {
