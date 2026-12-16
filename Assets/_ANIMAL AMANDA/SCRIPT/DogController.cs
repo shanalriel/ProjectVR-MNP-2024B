@@ -30,6 +30,8 @@ public class DogController : MonoBehaviour
     public int routeLoopsBeforeSleep = 1;
     [Tooltip("Durasi tidur (detik). Isi 0 jika ingin anjing tidur terus sampai dibangunkan (whistle/bola/elus/makan).")]
     public float sleepDuration = 15f;
+    [Tooltip("Centang jika anjing pergi ke Litter Box & kencing setelah rute selesai (otomatis jalan tanpa menunggu tidur jika Sleep After Route Loop dimatikan)")]
+    public bool peeAfterRouteLoop = true;
 
     [Header("Interaksi Bola & Player VR")]
     [Tooltip("Bola khusus yang dideteksi oleh anjing (jika diisi, bola lain akan diabaikan)")]
@@ -108,8 +110,8 @@ public class DogController : MonoBehaviour
     [Header("Transisi Bangun Tidur & Kencing (Pee)")]
     [Tooltip("Durasi maksimal animasi bangun tidur (Laydown terbalik) sebelum anjing berjalan atau kencing")]
     public float getupDuration = 4.75f;
-    [Tooltip("ID animasi saat anjing kencing (9 = DOG_PEE_FIX)")]
-    public int peeIdleType = 9;
+    [Tooltip("ID animasi saat anjing kencing (11 = DOG_PEE_FIX)")]
+    public int peeIdleType = 11;
     [Tooltip("Centang jika anjing akan kencing secara otomatis setelah bangun tidur")]
     public bool peeAfterWakeUp = true;
     [Tooltip("Centang jika anjing juga kencing secara berkala setelah jeda waktu tertentu")]
@@ -120,6 +122,12 @@ public class DogController : MonoBehaviour
     public float maxPeeInterval = 180f;
     [Tooltip("Durasi animasi kencing (detik)")]
     public float peeDuration = 9.33f;
+    [Tooltip("Centang agar anjing berjalan ke atas Litter Box sebelum memutar animasi kencing")]
+    public bool peeAtLitterBox = true;
+    [Tooltip("Objek Litter Box tempat anjing kencing setelah menyelesaikan rute / bangun tidur")]
+    public Transform litterBoxTarget;
+    [Tooltip("Jarak berhenti anjing di atas Litter Box sebelum mulai kencing")]
+    public float litterBoxStopDistance = 0.08f;
 
     [Header("Pengaturan Delay Cadangan (Jika Wait Time Titik = 0)")]
     public float minWaitTime = 2f;
@@ -141,12 +149,14 @@ public class DogController : MonoBehaviour
 
     private int completedRouteLoops = 0;
     private bool pendingSleepAfterWait = false;
+    private bool pendingPeeAfterWait = false;
     private bool isSleeping = false;
     private float sleepTimer = 0f;
     private bool isWakingUpFromSleep = false;
     private float wakeupTimer = 0f;
     private bool enteredGetupState = false;
     private bool pendingPeeAfterWakeUp = false;
+    private bool isApproachingLitterBox = false;
     private bool isPeeing = false;
     private float peeTimer = 0f;
     private float nextPeeTimer = 0f;
@@ -338,8 +348,7 @@ public class DogController : MonoBehaviour
 
     public void NotifyFoodPouring(Transform bowlTransform, VRFoodBowl bowlScript)
     {
-        if (foodBowl != null && bowlScript != null && bowlScript != foodBowl) return;
-        if (foodBowl == null && bowlScript != null)
+        if (bowlScript != null && !isEating)
             foodBowl = bowlScript;
 
         if (!isHungry || isCarryingBall || isEating) return;
@@ -366,7 +375,10 @@ public class DogController : MonoBehaviour
     {
         isWakingUpFromSleep = false;
         pendingPeeAfterWakeUp = false;
+        pendingPeeAfterWait = false;
+        isApproachingLitterBox = false;
         isPeeing = false;
+        if (agent != null) agent.updateRotation = true;
         if (!isSleeping) return;
         isSleeping = false;
         isWaiting = false;
@@ -377,7 +389,7 @@ public class DogController : MonoBehaviour
     {
         if (agent == null || !agent.isOnNavMesh) return;
 
-        if (enablePeriodicPee && !isPeeing && !isSleeping && !isWakingUpFromSleep)
+        if (enablePeriodicPee && !isPeeing && !isApproachingLitterBox && !isSleeping && !isWakingUpFromSleep)
         {
             nextPeeTimer -= Time.deltaTime;
         }
@@ -656,19 +668,21 @@ public class DogController : MonoBehaviour
             isAlertingOnWhistle = false;
             isWaitingAtWhistle = false;
 
-            Vector3 bowlPos = foodBowl.transform.position;
+            Vector3 bowlStandPos = foodBowl.GetApproachPosition();
+            Vector3 bowlLookPos = foodBowl.GetLookPosition();
             Vector3 flatDogPos = new Vector3(transform.position.x, 0f, transform.position.z);
-            Vector3 flatBowlPos = new Vector3(bowlPos.x, 0f, bowlPos.z);
+            Vector3 flatBowlPos = new Vector3(bowlStandPos.x, 0f, bowlStandPos.z);
             float distToBowl = Vector3.Distance(flatDogPos, flatBowlPos);
+            float stopDist = foodBowl.eatStandPoint != null ? eatStopDistance : Mathf.Max(eatStopDistance, 0.42f);
 
-            if (!isEating && distToBowl > eatStopDistance)
+            if (!isEating && distToBowl > stopDist)
             {
                 agent.isStopped = false;
                 isWaiting = false;
                 isChasing = true;
                 currentIdleType = 0;
                 agent.speed = runSpeed;
-                agent.SetDestination(bowlPos);
+                agent.SetDestination(bowlStandPos);
             }
             else if (!isEating && !foodBowl.IsFull)
             {
@@ -677,7 +691,7 @@ public class DogController : MonoBehaviour
                 isChasing = false;
                 isWaiting = true;
                 currentIdleType = waitingFoodIdleType;
-                FaceTarget(bowlPos);
+                FaceTarget(bowlLookPos);
             }
             else
             {
@@ -693,7 +707,7 @@ public class DogController : MonoBehaviour
                 agent.velocity = Vector3.zero;
                 isChasing = false;
                 isWaiting = true;
-                FaceTarget(bowlPos);
+                FaceTarget(bowlLookPos);
 
                 eatTimer -= Time.deltaTime;
                 if (currentEatDuration > 0f)
@@ -985,7 +999,41 @@ public class DogController : MonoBehaviour
             return;
         }
 
-        // 9c. MODE KENCING (PEE)
+        // 9c. MODE MENUJU LITTER BOX & KENCING (PEE)
+        if (isApproachingLitterBox)
+        {
+            if (litterBoxTarget == null)
+            {
+                isApproachingLitterBox = false;
+                BeginPeeAnimation();
+                UpdateAnimation();
+                return;
+            }
+
+            Vector3 targetPos = litterBoxTarget.position;
+            Vector3 flatDogPos = new Vector3(transform.position.x, 0f, transform.position.z);
+            Vector3 flatBoxPos = new Vector3(targetPos.x, 0f, targetPos.z);
+            float distToBox = Vector3.Distance(flatDogPos, flatBoxPos);
+
+            if (distToBox > litterBoxStopDistance && !(agent.remainingDistance <= Mathf.Max(agent.stoppingDistance, 0.05f) && !agent.pathPending && distToBox <= 0.25f))
+            {
+                agent.isStopped = false;
+                isWaiting = false;
+                isChasing = false;
+                currentIdleType = 0;
+                agent.speed = walkSpeed;
+                agent.SetDestination(targetPos);
+            }
+            else
+            {
+                isApproachingLitterBox = false;
+                BeginPeeAnimation();
+            }
+
+            UpdateAnimation();
+            return;
+        }
+
         if (isPeeing)
         {
             agent.isStopped = true;
@@ -994,6 +1042,28 @@ public class DogController : MonoBehaviour
             isWaiting = true;
             currentIdleType = peeIdleType;
 
+            if (peeAtLitterBox && litterBoxTarget != null)
+            {
+                agent.updateRotation = false;
+                Vector3 targetFwd = new Vector3(litterBoxTarget.forward.x, 0f, litterBoxTarget.forward.z);
+                if (targetFwd.sqrMagnitude > 0.001f)
+                {
+                    targetFwd.Normalize();
+                    Quaternion targetRot = Quaternion.LookRotation(targetFwd);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 8f);
+                }
+                else
+                {
+                    targetFwd = transform.forward;
+                }
+
+                Vector3 centerTarget = litterBoxTarget.position - targetFwd * 0.04f;
+                Vector3 pos = transform.position;
+                pos.x = Mathf.Lerp(pos.x, centerTarget.x, Time.deltaTime * 8f);
+                pos.z = Mathf.Lerp(pos.z, centerTarget.z, Time.deltaTime * 8f);
+                transform.position = pos;
+            }
+
             peeTimer -= Time.deltaTime;
             if (peeTimer <= 0f)
             {
@@ -1001,6 +1071,7 @@ public class DogController : MonoBehaviour
                 isWaiting = false;
                 currentIdleType = 0;
                 nextPeeTimer = Random.Range(minPeeInterval, maxPeeInterval);
+                agent.updateRotation = true;
                 agent.isStopped = false;
                 if (loopRoute)
                 {
@@ -1013,7 +1084,7 @@ public class DogController : MonoBehaviour
         }
 
         // 10. MODE PATROLI RUTE WAYPOINT
-        if (enablePeriodicPee && nextPeeTimer <= 0f && !isWaiting && !pendingSleepAfterWait)
+        if (enablePeriodicPee && nextPeeTimer <= 0f && !isWaiting && !pendingSleepAfterWait && !pendingPeeAfterWait)
         {
             StartPee();
             UpdateAnimation();
@@ -1064,6 +1135,11 @@ public class DogController : MonoBehaviour
                     isSleeping = true;
                     sleepTimer = sleepDuration;
                 }
+                else if (pendingPeeAfterWait)
+                {
+                    pendingPeeAfterWait = false;
+                    StartPee();
+                }
                 else
                 {
                     MoveToCurrentWaypoint();
@@ -1101,6 +1177,29 @@ public class DogController : MonoBehaviour
 
     void StartPee()
     {
+        if (peeAtLitterBox && litterBoxTarget != null)
+        {
+            isApproachingLitterBox = true;
+            isPeeing = false;
+            isWaiting = false;
+            isPlayingRandomWaypointIdle = false;
+            isChasing = false;
+            currentIdleType = 0;
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = false;
+                agent.speed = walkSpeed;
+                agent.SetDestination(litterBoxTarget.position);
+            }
+            return;
+        }
+
+        BeginPeeAnimation();
+    }
+
+    void BeginPeeAnimation()
+    {
+        isApproachingLitterBox = false;
         isPeeing = true;
         isWaiting = true;
         isPlayingRandomWaypointIdle = false;
@@ -1171,7 +1270,8 @@ public class DogController : MonoBehaviour
             case 6: return stateInfo.IsName("ALERT_FIX") || stateInfo.IsName("ALERT_IDLE_FIX") || stateInfo.IsName("STAND_IDLE_ALERT_BEGIN") || stateInfo.IsName("STAND_IDLE_ALERT_LOOP");
             case 7: return stateInfo.IsName("BARK_UP_FIX") || stateInfo.IsName("STAND_IDLE_BARK_UP_LOOK");
             case 8: return stateInfo.IsName("SAD_IDLE_FIX") || stateInfo.IsName("STAND_IDLE_SAD");
-            case 9: return stateInfo.IsName("DOG_PEE_FIX");
+            case 9: return stateInfo.IsName("DOG_PEE_FIX") || stateInfo.IsName("DOG_SIT_BREATH") || stateInfo.IsName("DOG_HOWLING");
+            case 11: return stateInfo.IsName("DOG_PEE_FIX");
             default: return false;
         }
     }
@@ -1360,6 +1460,11 @@ public class DogController : MonoBehaviour
             if (sleepAfterRouteLoop && completedRouteLoops >= targetLoops)
             {
                 pendingSleepAfterWait = true;
+                completedRouteLoops = 0;
+            }
+            else if (peeAfterRouteLoop && completedRouteLoops >= targetLoops)
+            {
+                pendingPeeAfterWait = true;
                 completedRouteLoops = 0;
             }
 

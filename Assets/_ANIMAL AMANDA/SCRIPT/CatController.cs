@@ -39,6 +39,8 @@ public class CatController : MonoBehaviour
     public bool canPlayWithBall = true;
     [Tooltip("Bola khusus yang dideteksi oleh kucing (jika diisi, bola lain seperti bola anjing akan diabaikan)")]
     public Transform dedicatedBall;
+    [Tooltip("Daftar bola tambahan yang dideteksi oleh kucing (mis. kedua Yarn Ball)")]
+    public Transform[] dedicatedBalls;
     [Tooltip("Titik tulang kaki/tangan kucing tempat bola menempel saat dimainkan")]
     public Transform pawPoint;
     [Tooltip("Offset posisi lokal bola terhadap pawPoint jika perlu disesuaikan")]
@@ -68,8 +70,12 @@ public class CatController : MonoBehaviour
 
     [Header("Interaksi Tempat Makan & Sistem Lapar")]
     public VRFoodBowl foodBowl;
-    [Tooltip("Jarak berhenti kucing di pinggir tempat makan")]
-    public float eatStopDistance = 0.85f;
+    [Tooltip("Jarak berhenti kucing di titik berdiri depan tempat makan")]
+    public float eatStopDistance = 0.16f;
+    [Tooltip("Centang jika kucing langsung lapar di awal permainan; matikan untuk memberi jeda awal berbeda tiap kucing")]
+    public bool startHungry = true;
+    [Tooltip("Waktu jeda awal (detik) sebelum kucing mulai merasa lapar pertama kali")]
+    public float initialHungerDelay = 0f;
     [Tooltip("Durasi minimum kucing menghabiskan makanan (detik)")]
     public float minEatDuration = 5f;
     [Tooltip("Durasi maksimum kucing menghabiskan makanan (detik)")]
@@ -83,8 +89,8 @@ public class CatController : MonoBehaviour
 
     [Header("Interaksi Tempat Minum (Drink)")]
     public VRFoodBowl waterBowl;
-    [Tooltip("Jarak berhenti kucing di pinggir tempat minum")]
-    public float drinkStopDistance = 0.85f;
+    [Tooltip("Jarak berhenti kucing di titik berdiri depan tempat minum")]
+    public float drinkStopDistance = 0.16f;
     [Tooltip("Durasi minimum kucing minum (detik)")]
     public float minDrinkDuration = 4f;
     [Tooltip("Durasi maksimum kucing minum (detik)")]
@@ -203,8 +209,19 @@ public class CatController : MonoBehaviour
             }
         }
 
-        isHungry = true;
-        isThirsty = true;
+        if (startHungry)
+        {
+            isHungry = true;
+            hungerTimer = 0f;
+        }
+        else
+        {
+            isHungry = false;
+            hungerTimer = initialHungerDelay > 0f
+                ? initialHungerDelay
+                : Random.Range(minHungerCooldown, maxHungerCooldown);
+        }
+        isThirsty = waterBowl != null && waterBowl.isWaterBowl;
 
         CacheEyelidBlendShapes();
 
@@ -223,9 +240,36 @@ public class CatController : MonoBehaviour
         }
     }
 
+    public bool HasDedicatedBalls()
+    {
+        if (dedicatedBall != null) return true;
+        if (dedicatedBalls != null)
+        {
+            for (int i = 0; i < dedicatedBalls.Length; i++)
+            {
+                if (dedicatedBalls[i] != null) return true;
+            }
+        }
+        return false;
+    }
+
+    public bool MatchesDedicatedBall(Transform ball)
+    {
+        if (ball == null) return false;
+        if (dedicatedBall == ball) return true;
+        if (dedicatedBalls != null)
+        {
+            for (int i = 0; i < dedicatedBalls.Length; i++)
+            {
+                if (dedicatedBalls[i] == ball) return true;
+            }
+        }
+        return false;
+    }
+
     public void OnBallGrabbedByPlayer(Transform ball = null)
     {
-        if (!canPlayWithBall || (dedicatedBall != null && ball != null && ball != dedicatedBall))
+        if (!canPlayWithBall || (ball != null && HasDedicatedBalls() && !MatchesDedicatedBall(ball)))
         {
             return;
         }
@@ -260,7 +304,7 @@ public class CatController : MonoBehaviour
 
     public void OnBallThrown(Transform ball)
     {
-        if (!canPlayWithBall || ball == null || isEating || (dedicatedBall != null && ball != dedicatedBall)) return;
+        if (!canPlayWithBall || ball == null || isEating || (HasDedicatedBalls() && !MatchesDedicatedBall(ball))) return;
 
         DetachBallFromPaw();
         thrownBall = ball;
@@ -276,9 +320,24 @@ public class CatController : MonoBehaviour
         jumpTimer = customDuration > 0f ? customDuration : jumpDuration;
     }
 
+    public bool CanRespondToBowl(VRFoodBowl bowlScript)
+    {
+        if (bowlScript == null) return false;
+        return bowlScript.isWaterBowl ? (isThirsty && !isDrinking && !isEating) : (isHungry && !isEating && !isDrinking);
+    }
+
+    public bool IsUsingBowl(VRFoodBowl bowlScript)
+    {
+        if (bowlScript == null) return false;
+        if (bowlScript.isWaterBowl)
+            return waterBowl == bowlScript && (isApproachingWater || isDrinking);
+        return foodBowl == bowlScript && (isApproachingBowl || isEating);
+    }
+
     public void NotifyFoodPouring(Transform bowlTransform, VRFoodBowl bowlScript)
     {
-        if (foodBowl == null && bowlScript != null)
+        if (bowlScript != null && bowlScript.isWaterBowl) return;
+        if (bowlScript != null && !isEating)
             foodBowl = bowlScript;
 
         if (!isHungry || isEating || isDrinking) return;
@@ -299,7 +358,8 @@ public class CatController : MonoBehaviour
 
     public void NotifyWaterPouring(Transform bowlTransform, VRFoodBowl bowlScript)
     {
-        if (waterBowl == null && bowlScript != null)
+        if (bowlScript != null && !bowlScript.isWaterBowl) return;
+        if (bowlScript != null && !isDrinking)
             waterBowl = bowlScript;
 
         if (!isThirsty || isDrinking || isEating) return;
@@ -516,30 +576,41 @@ public class CatController : MonoBehaviour
         }
 
         // 1. MODE MENUJU TEMPAT MAKAN, MENUNGGU PENUH, & MAKAN (HANYA SAAT LAPAR)
-        if (isHungry && foodBowl != null && (isApproachingBowl || isEating || foodBowl.IsFull))
+        if (isHungry && foodBowl != null && !foodBowl.isWaterBowl && (isApproachingBowl || isEating || foodBowl.IsFull))
         {
-            Vector3 bowlPos = foodBowl.transform.position;
+            Vector3 bowlStandPos = foodBowl.GetApproachPosition();
+            Vector3 bowlLookPos = foodBowl.GetLookPosition();
             Vector3 flatCatPos = new Vector3(transform.position.x, 0f, transform.position.z);
-            Vector3 flatBowlPos = new Vector3(bowlPos.x, 0f, bowlPos.z);
+            Vector3 flatBowlPos = new Vector3(bowlStandPos.x, 0f, bowlStandPos.z);
             float distToBowl = Vector3.Distance(flatCatPos, flatBowlPos);
+            float stopDist = foodBowl.eatStandPoint != null ? eatStopDistance : Mathf.Max(eatStopDistance, 0.38f);
 
-            if (!isEating && distToBowl > eatStopDistance)
+            if (!isEating && distToBowl > stopDist)
             {
                 agent.isStopped = false;
                 isWaiting = false;
                 isChasing = true;
                 currentIdleType = 0;
                 agent.speed = runSpeed;
-                agent.SetDestination(bowlPos);
+                agent.SetDestination(bowlStandPos);
             }
             else if (!isEating && !foodBowl.IsFull)
             {
+                if (foodBowl.currentFill <= 0.005f)
+                {
+                    isApproachingBowl = false;
+                    isWaiting = false;
+                    agent.isStopped = false;
+                    MoveToCurrentWaypoint();
+                    UpdateAnimation();
+                    return;
+                }
                 agent.isStopped = true;
                 agent.velocity = Vector3.zero;
                 isChasing = false;
                 isWaiting = true;
                 currentIdleType = waitingFoodIdleType;
-                FaceTarget(bowlPos);
+                FaceTarget(bowlLookPos);
             }
             else
             {
@@ -555,7 +626,7 @@ public class CatController : MonoBehaviour
                 agent.velocity = Vector3.zero;
                 isChasing = false;
                 isWaiting = true;
-                FaceTarget(bowlPos);
+                FaceTarget(bowlLookPos);
 
                 eatTimer -= Time.deltaTime;
                 if (currentEatDuration > 0f)
@@ -582,21 +653,23 @@ public class CatController : MonoBehaviour
         }
 
         // 1b. MODE MENUJU TEMPAT MINUM, MENUNGGU PENUH, & MINUM (HANYA SAAT HAUS)
-        if (isThirsty && waterBowl != null && (isApproachingWater || isDrinking || waterBowl.IsFull))
+        if (isThirsty && waterBowl != null && waterBowl.isWaterBowl && (isApproachingWater || isDrinking || waterBowl.IsFull))
         {
-            Vector3 waterPos = waterBowl.transform.position;
+            Vector3 waterStandPos = waterBowl.GetApproachPosition();
+            Vector3 waterLookPos = waterBowl.GetLookPosition();
             Vector3 flatCatPos = new Vector3(transform.position.x, 0f, transform.position.z);
-            Vector3 flatWaterPos = new Vector3(waterPos.x, 0f, waterPos.z);
+            Vector3 flatWaterPos = new Vector3(waterStandPos.x, 0f, waterStandPos.z);
             float distToWater = Vector3.Distance(flatCatPos, flatWaterPos);
+            float stopDist = waterBowl.eatStandPoint != null ? drinkStopDistance : Mathf.Max(drinkStopDistance, 0.38f);
 
-            if (!isDrinking && distToWater > drinkStopDistance)
+            if (!isDrinking && distToWater > stopDist)
             {
                 agent.isStopped = false;
                 isWaiting = false;
                 isChasing = true;
                 currentIdleType = 0;
                 agent.speed = runSpeed;
-                agent.SetDestination(waterPos);
+                agent.SetDestination(waterStandPos);
             }
             else if (!isDrinking && !waterBowl.IsFull)
             {
@@ -605,7 +678,7 @@ public class CatController : MonoBehaviour
                 isChasing = false;
                 isWaiting = true;
                 currentIdleType = waitingFoodIdleType;
-                FaceTarget(waterPos);
+                FaceTarget(waterLookPos);
             }
             else
             {
@@ -621,7 +694,7 @@ public class CatController : MonoBehaviour
                 agent.velocity = Vector3.zero;
                 isChasing = false;
                 isWaiting = true;
-                FaceTarget(waterPos);
+                FaceTarget(waterLookPos);
 
                 drinkTimer -= Time.deltaTime;
                 if (currentDrinkDuration > 0f)
