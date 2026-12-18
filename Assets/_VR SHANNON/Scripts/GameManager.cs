@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
@@ -32,11 +33,48 @@ public class GameManager : MonoBehaviour
     [Header("Gameplay Components")]
     public Behaviour[] gameplayComponents;
 
+    [Header("Animal Reset")]
+    public DogController[] dogs;
+    public CatController[] cats;
+
+    [Header("Ball Reset")]
+    public VRBallTarget[] balls;
+
+    [Header("Food Bowl Reset")]
+    public VRFoodBowl[] foodBowls;
+
     [Header("Animal Animations")]
     public Animator[] animalAnimators;
 
     [Header("Animal Sounds")]
     public AudioSource[] animalAudioSources;
+
+    [Header("Start Menu Positioning")]
+    public Transform startMenuCanvasTransform;
+    public float startMenuDistance = 1.5f;
+    public float startMenuHeightOffset = -0.1f;
+
+    private void PositionStartMenuCanvas()
+    {
+        if (playerCamera == null || startMenuCanvasTransform == null)
+            return;
+
+        Vector3 forward = Vector3.ProjectOnPlane(
+            playerCamera.forward,
+            Vector3.up
+        ).normalized;
+
+        if (forward.sqrMagnitude < 0.001f)
+            forward = Vector3.forward;
+
+        startMenuCanvasTransform.position =
+            playerCamera.position +
+            forward * startMenuDistance +
+            Vector3.up * startMenuHeightOffset;
+
+        startMenuCanvasTransform.rotation =
+            Quaternion.LookRotation(forward, Vector3.up);
+    }
 
     private bool isPaused = false;
 
@@ -152,27 +190,53 @@ public class GameManager : MonoBehaviour
     {
         if (xrOrigin == null || startingPosition == null)
         {
-            Debug.LogWarning(
-                "XR Origin or Starting Position is not assigned!"
-            );
+            Debug.LogWarning("XR Origin or Starting Position is not assigned!");
             return;
         }
 
-        // Temporarily disable Character Controller.
         if (characterController != null)
             characterController.enabled = false;
 
-        // Reset XR Origin position and rotation.
-        xrOrigin.SetPositionAndRotation(
-            startingPosition.position,
-            startingPosition.rotation
-        );
+        // Rotate the XR Origin so the headset faces the spawn marker's direction.
+        Vector3 cameraForward = playerCamera != null
+            ? Vector3.ProjectOnPlane(playerCamera.forward, Vector3.up).normalized
+            : Vector3.forward;
 
-        // Re-enable Character Controller.
+        Vector3 targetForward = Vector3.ProjectOnPlane(
+            startingPosition.forward,
+            Vector3.up
+        ).normalized;
+
+        if (cameraForward.sqrMagnitude > 0.001f &&
+            targetForward.sqrMagnitude > 0.001f)
+        {
+            float rotationDifference = Vector3.SignedAngle(
+                cameraForward,
+                targetForward,
+                Vector3.up
+            );
+
+            xrOrigin.RotateAround(
+                playerCamera.position,
+                Vector3.up,
+                rotationDifference
+            );
+        }
+
+        // Move the XR Origin so the headset's horizontal position
+        // aligns with the spawn marker.
+        Vector3 cameraOffset = playerCamera != null
+            ? playerCamera.position - xrOrigin.position
+            : Vector3.zero;
+
+        cameraOffset.y = 0f;
+
+        xrOrigin.position = startingPosition.position - cameraOffset;
+
         if (characterController != null)
             characterController.enabled = true;
 
-        Debug.Log("Player returned to starting position!");
+        Debug.Log("Player reset to starting position!");
     }
 
     public void PauseGame()
@@ -240,34 +304,75 @@ public class GameManager : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
-        isPaused = false;
+        //isPaused = false;
 
-        // Stop gameplay systems.
-        SetGameplayEnabled(false);
-        SetAnimalAnimationsPaused(true);
-        SetAnimalAudioPaused(true);
+        //// Stop gameplay.
+        //SetGameplayEnabled(false);
+        //SetAnimalAnimationsPaused(true);
+        //SetAnimalAudioPaused(true);
 
-        // Close pause menu.
-        if (pauseCanvas != null)
-            pauseCanvas.gameObject.SetActive(false);
+        //// Reset all dogs.
+        //if (dogs != null)
+        //{
+        //    foreach (DogController dog in dogs)
+        //    {
+        //        if (dog != null)
+        //            dog.ResetDogToStart();
+        //    }
+        //}
 
-        // Reset player to original spawn position.
-        ResetPlayerPosition();
+        //// Reset all cats.
+        //if (cats != null)
+        //{
+        //    foreach (CatController cat in cats)
+        //    {
+        //        if (cat != null)
+        //            cat.ResetCatToStart();
+        //    }
+        //}
 
-        // Activate Start Menu Canvas.
-        if (startMenuCanvas != null)
-            startMenuCanvas.SetActive(true);
+        //// Reset all balls after animals have released them.
+        //if (balls != null)
+        //{
+        //    foreach (VRBallTarget ball in balls)
+        //    {
+        //        if (ball != null)
+        //            ball.ResetBallToStart();
+        //    }
+        //}
 
-        // Tell StartMenuManager to hide gameplay objects
-        // and display the Main Menu panel.
-        if (startMenuManager != null)
-            startMenuManager.ReturnToStartMenu();
-        else
-            Debug.LogWarning("StartMenuManager is not assigned!");
+        //// Reset all food and water bowls.
+        //if (foodBowls != null)
+        //{
+        //    foreach (VRFoodBowl bowl in foodBowls)
+        //    {
+        //        if (bowl != null)
+        //            bowl.ResetBowl();
+        //    }
+        //}
 
-        Debug.Log("Returned to Start Menu!");
+        //// Close pause menu.
+        //if (pauseCanvas != null)
+        //    pauseCanvas.gameObject.SetActive(false);
+
+        //// Reset the player.
+        //ResetPlayerPosition();
+
+        //// Return to the Start Menu.
+        //if (startMenuManager != null)
+        //    startMenuManager.ReturnToStartMenu();
+
+        //// Position the Start Menu in front of the player.
+        //if (startMenuCanvas != null)
+        //{
+        //    startMenuCanvas.SetActive(true);
+        //    PositionStartMenuCanvas();
+        //}
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        Debug.Log("Returned to Start Menu and reset gameplay!");
     }
-
     public void QuitGame()
     {
         Application.Quit();

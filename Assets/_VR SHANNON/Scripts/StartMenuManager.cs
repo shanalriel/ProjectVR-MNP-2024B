@@ -96,16 +96,28 @@ public class StartMenuManager : MonoBehaviour
         controllerPanel.SetActive(false);
         creditsPanel.SetActive(false);
 
+        // Show gameplay objects, including animals.
         foreach (GameObject obj in gameplayObjects)
         {
             if (obj != null)
                 obj.SetActive(true);
         }
 
+        // Enable gameplay behaviours.
         foreach (Behaviour behaviour in gameplayBehaviours)
         {
             if (behaviour != null)
                 behaviour.enabled = true;
+        }
+
+        // Resume gameplay, animal animations, and animal sounds.
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ResumeGame();
+        }
+        else
+        {
+            Debug.LogWarning("GameManager instance was not found!");
         }
 
         Debug.Log("Gameplay started!");

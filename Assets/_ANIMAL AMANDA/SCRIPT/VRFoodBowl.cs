@@ -3,51 +3,51 @@ using UnityEngine;
 
 public class VRFoodBowl : MonoBehaviour
 {
-    [Header("Referensi AI Hewan (Isi Salah Satu)")]
+    [Header("Referensi AI Hewan")]
     public DogController dogAI;
     public CatController catAI;
-
-    [Tooltip("Daftar kucing khusus untuk bowl ini (disarankan 1-2 kucing per bowl)")]
     public CatController[] catAIs;
 
     [Tooltip("Batas maksimal kucing yang boleh menghampiri bowl ini sekaligus")]
     public int maxCatsPerBowl = 2;
 
-    [Tooltip("Jika dicentang, saat bowl ini diisi akan memanggil kucing di scene (dibatasi Max Cats Per Bowl)")]
     public bool notifyAllCats = false;
-
-    [Tooltip("Centang jika bowl ini adalah tempat minum (untuk animasi minum CAT_DRINK pada kucing)")]
     public bool isWaterBowl = false;
 
-
-    [Header("Posisi Berdiri & Arah Hadap Saat Makan/Minum")]
-    [Tooltip("Titik berdiri di tepi bowl agar posisi mulut pas di atas makanan/minuman")]
+    [Header("Posisi Berdiri & Arah Hadap")]
     public Transform eatStandPoint;
-
-    [Tooltip("Titik tengah makanan/minuman yang dihadapi hewan saat makan/minum")]
     public Transform eatLookPoint;
 
-
     [Header("Visual Makanan di Dalam Bowl")]
-    [Tooltip("Objek visual tumpukan makanan di dalam bowl yang akan naik/membesar saat diisi")]
     public Transform foodVisual;
-
     public float emptyScaleY = 0.01f;
     public float fullScaleY = 0.6f;
 
+    [Header("Batas Minimum Makanan/Minuman")]
+    [Range(0f, 1f)]
+    [Tooltip("Hewan boleh mulai makan/minum ketika isi bowl mencapai batas ini.")]
+    public float minimumFillToEat = 0.25f;
 
     [Header("Bowl Status Message")]
-    [Tooltip("Text object that appears when the bowl has food but is not full")]
     public GameObject notFullMessage;
 
+        private void UpdateBowlMessage()
+    {
+        if (notFullMessage != null)
+        {
+            bool shouldShow = currentFill > 0.01f && !IsFull;
+            notFullMessage.SetActive(shouldShow);
+        }
+    }
 
     [Range(0f, 1f)]
     public float currentFill = 0f;
 
     public bool IsFull => currentFill >= 1f;
 
-    private Vector3 baseScale;
+    public bool HasEnoughFood => currentFill >= minimumFillToEat;
 
+    private Vector3 baseScale;
 
     public Vector3 GetApproachPosition()
     {
@@ -59,8 +59,7 @@ public class VRFoodBowl : MonoBehaviour
         return eatLookPoint != null ? eatLookPoint.position : transform.position;
     }
 
-
-    private void Awake()
+    void Awake()
     {
         if (dogAI == null && catAI == null &&
             (catAIs == null || catAIs.Length == 0) && !notifyAllCats)
@@ -75,9 +74,7 @@ public class VRFoodBowl : MonoBehaviour
         }
 
         if (foodVisual != null)
-        {
             baseScale = foodVisual.localScale;
-        }
 
         UpdateFoodVisual();
         UpdateBowlMessage();
@@ -88,28 +85,24 @@ public class VRFoodBowl : MonoBehaviour
     {
         if (IsFull) return;
 
-        currentFill = Mathf.Clamp01(currentFill + amount);
+        bool wasEnoughBefore = HasEnoughFood;
 
+        currentFill = Mathf.Clamp01(currentFill + amount);
         UpdateFoodVisual();
         UpdateBowlMessage();
 
+        bool justReachedEnough = !wasEnoughBefore && HasEnoughFood;
 
         if (dogAI != null)
         {
-            // Dog approaches and waits while the bowl is being filled.
             dogAI.NotifyFoodPouring(transform, this);
 
-            // Dog starts eating only when the bowl is 100% full.
-            if (IsFull)
-            {
+            if (justReachedEnough)
                 dogAI.NotifyFoodFull();
-            }
         }
-
 
         int maxAllowed = maxCatsPerBowl > 0 ? maxCatsPerBowl : int.MaxValue;
         int notifiedCount = 0;
-
 
         if (catAIs != null && catAIs.Length > 0)
         {
@@ -119,7 +112,7 @@ public class VRFoodBowl : MonoBehaviour
                 if (!c.CanRespondToBowl(this)) continue;
                 if (notifiedCount >= maxAllowed && !c.IsUsingBowl(this)) continue;
 
-                NotifySingleCat(c);
+                NotifySingleCat(c, justReachedEnough);
 
                 if (c.IsUsingBowl(this))
                     notifiedCount++;
@@ -133,7 +126,7 @@ public class VRFoodBowl : MonoBehaviour
                 if (!c.CanRespondToBowl(this)) continue;
                 if (notifiedCount >= maxAllowed && !c.IsUsingBowl(this)) continue;
 
-                NotifySingleCat(c);
+                NotifySingleCat(c, justReachedEnough);
 
                 if (c.IsUsingBowl(this))
                     notifiedCount++;
@@ -141,44 +134,43 @@ public class VRFoodBowl : MonoBehaviour
         }
         else if (catAI != null)
         {
-            NotifySingleCat(catAI);
+            NotifySingleCat(catAI, justReachedEnough);
         }
+
     }
 
-
-    private void NotifySingleCat(CatController targetCat)
+    private void NotifySingleCat(CatController targetCat, bool justReachedEnough)
     {
         if (isWaterBowl)
         {
             targetCat.NotifyWaterPouring(transform, this);
 
-            if (IsFull)
-            {
+            if (justReachedEnough)
                 targetCat.NotifyWaterFull();
-            }
         }
         else
         {
-            // Cat approaches and waits while the bowl is being filled.
             targetCat.NotifyFoodPouring(transform, this);
 
-            // Cat starts eating only when the bowl is 100% full.
-            if (IsFull)
-            {
+            if (justReachedEnough)
                 targetCat.NotifyFoodFull();
-            }
         }
     }
 
+    public void ResetBowl()
+    {
+        currentFill = 0f;
+        UpdateFoodVisual();
+        UpdateBowlMessage();
 
+        Debug.Log($"{gameObject.name} has been reset to empty.");
+    }
     public void SetFillLevel(float normalizedFill)
     {
         currentFill = Mathf.Clamp01(normalizedFill);
-
         UpdateFoodVisual();
         UpdateBowlMessage();
     }
-
 
     private void UpdateFoodVisual()
     {
@@ -196,17 +188,5 @@ public class VRFoodBowl : MonoBehaviour
             targetY,
             baseScale.z
         );
-    }
-
-
-    private void UpdateBowlMessage()
-    {
-        if (notFullMessage == null) return;
-
-        // Show message only when the bowl contains some food
-        // but has not reached 100% capacity.
-        bool shouldShow = currentFill > 0.01f && !IsFull;
-
-        notFullMessage.SetActive(shouldShow);
     }
 }

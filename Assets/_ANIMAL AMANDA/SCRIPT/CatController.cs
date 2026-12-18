@@ -119,7 +119,8 @@ public class CatController : MonoBehaviour
     [Header("Komponen Animasi")]
     public Animator animator;
 
-
+    private Vector3 initialPosition;
+    private Quaternion initialRotation;
     private int currentWaypointIndex = 0;
     private int currentIdleType = 0;
     private float waitTimer = 0f;
@@ -174,6 +175,11 @@ public class CatController : MonoBehaviour
     private int leftBlinkIndex = -1;
     private float currentBlinkWeight = 0f;
 
+    private void Awake()
+    {
+        initialPosition = transform.position;
+        initialRotation = transform.rotation;
+    }
     void Start()
     {
         if (agent == null)
@@ -1079,6 +1085,116 @@ public class CatController : MonoBehaviour
         }
     }
 
+    public void ResetCatToStart()
+    {
+        // Stop playing with any ball and release it.
+        CancelBallPlay();
+
+        thrownBall = null;
+        attachedBall = null;
+        ballTrackTimer = 0f;
+        playBallTimer = 0f;
+
+        // Reset waypoint and idle states.
+        currentWaypointIndex = 0;
+        currentIdleType = 0;
+        waitTimer = 0f;
+        isWaiting = false;
+        isPlayingRandomWaypointIdle = false;
+        lastRandomIdleType = -1;
+        currentContinuousLoop = false;
+        currentIdleLoopCount = 1;
+        enteredIdleAnimState = false;
+        idleAnimSafetyTimer = 0f;
+        completedRouteLoops = 0;
+        pendingSleepAfterWait = false;
+
+        // Reset sleep and jumping.
+        isSleeping = false;
+        sleepTimer = 0f;
+        isJumping = false;
+        jumpTimer = 0f;
+        wasOnOffMeshLink = false;
+
+        // Reset food and hunger.
+        isHungry = startHungry;
+        hungerTimer = startHungry
+            ? 0f
+            : (initialHungerDelay > 0f
+                ? initialHungerDelay
+                : Random.Range(minHungerCooldown, maxHungerCooldown));
+
+        isApproachingBowl = false;
+        isEating = false;
+        eatTimer = 0f;
+        currentEatDuration = minEatDuration;
+
+        // Reset water and thirst.
+        isThirsty = waterBowl != null && waterBowl.isWaterBowl;
+        thirstTimer = 0f;
+        isApproachingWater = false;
+        isDrinking = false;
+        drinkTimer = 0f;
+        currentDrinkDuration = minDrinkDuration;
+
+        // Reset petting and movement.
+        isBeingPetted = false;
+        wasBeingPetted = false;
+        isChasing = false;
+
+        // Restore the original position and rotation.
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+            agent.Warp(initialPosition);
+            agent.velocity = Vector3.zero;
+            agent.speed = walkSpeed;
+            agent.updateRotation = true;
+            agent.isStopped = false;
+        }
+        else
+        {
+            transform.position = initialPosition;
+        }
+
+        transform.rotation = initialRotation;
+
+        // Restore the normal animation.
+        if (animator != null)
+        {
+            animator.SetBool("IsEating", false);
+            animator.SetBool("IsDrinking", false);
+
+            animator.SetBool("IsSleeping", false);
+            animator.SetBool("IsJumping", false);
+            animator.SetFloat("Vert", 0f);
+            animator.SetFloat("State", 0f);
+            animator.SetInteger("IdleType", 0);
+        }
+
+        // Open the eyes again.
+        currentBlinkWeight = 0f;
+
+        if (eyelidSmr != null)
+        {
+            if (rightBlinkIndex >= 0)
+                eyelidSmr.SetBlendShapeWeight(rightBlinkIndex, 0f);
+
+            if (leftBlinkIndex >= 0)
+                eyelidSmr.SetBlendShapeWeight(leftBlinkIndex, 0f);
+        }
+
+        // Start walking from the first waypoint again.
+        if (agent != null && agent.isOnNavMesh &&
+            waypoints != null && waypoints.Length > 0 &&
+            waypoints[0] != null)
+        {
+            MoveToCurrentWaypoint();
+        }
+
+        Debug.Log($"{gameObject.name} has been reset to its starting position.");
+    }
     void MoveToCurrentWaypoint()
     {
         if (waypoints.Length == 0 || waypoints[currentWaypointIndex] == null) return;

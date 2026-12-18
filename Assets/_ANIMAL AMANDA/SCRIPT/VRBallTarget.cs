@@ -136,6 +136,35 @@ public class VRBallTarget : MonoBehaviour
         }
     }
 
+    public void ResetBallToStart()
+    {
+        currentHandTransform = null;
+        trackedHandVelocity = Vector3.zero;
+        lastHandPos = Vector3.zero;
+        activePlayingCat = null;
+
+        transform.SetParent(null);
+
+        transform.position = customRespawnPoint != null
+            ? customRespawnPoint.position
+            : initialPosition;
+
+        transform.rotation = customRespawnPoint != null
+            ? customRespawnPoint.rotation
+            : initialRotation;
+
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.isKinematic = false;
+            rb.useGravity = true;
+        }
+
+        Debug.Log($"{gameObject.name} has been reset.");
+    }
+
+
     public void RespawnBall()
     {
         Vector3 lostPosition = transform.position;

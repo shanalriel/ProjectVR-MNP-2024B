@@ -136,6 +136,8 @@ public class DogController : MonoBehaviour
     [Header("Komponen Animasi")]
     public Animator animator;
 
+    private Vector3 initialPosition;
+    private Quaternion initialRotation;
     private int currentWaypointIndex = 0;
     private int currentIdleType = 0;
     private float waitTimer = 0f;
@@ -190,6 +192,12 @@ public class DogController : MonoBehaviour
     private float whistleAlertTimer = 0f;
     private bool isWaitingAtWhistle = false;
     private float whistleTimer = 0f;
+
+    private void Awake()
+    {
+        initialPosition = transform.position;
+        initialRotation = transform.rotation;
+    }
 
     void Start()
     {
@@ -1498,5 +1506,131 @@ public class DogController : MonoBehaviour
             bool isRunning = isChasing || isCarryingBall;
             animator.SetFloat("State", isRunning ? 1f : 0f, 0.15f, Time.deltaTime);
         }
+    }
+
+    public void ResetDogToStart()
+    {
+        // Release the ball if the dog is carrying it.
+        if (carriedBall != null)
+        {
+            carriedBall.SetParent(null);
+
+            Collider ballCol = carriedBall.GetComponent<Collider>();
+            if (ballCol != null)
+            {
+                ballCol.isTrigger = false;
+                SetIgnoreBallCollision(ballCol, false);
+            }
+
+            Rigidbody ballRb = carriedBall.GetComponent<Rigidbody>();
+            if (ballRb != null)
+            {
+                ballRb.linearVelocity = Vector3.zero;
+                ballRb.angularVelocity = Vector3.zero;
+                ballRb.isKinematic = false;
+                ballRb.useGravity = true;
+            }
+        }
+
+        carriedBall = null;
+        carriedBallGrab = null;
+        targetObject = null;
+
+        // Reset waypoint and patrol state.
+        currentWaypointIndex = 0;
+        completedRouteLoops = 0;
+        currentIdleType = 0;
+        waitTimer = 0f;
+        isWaiting = false;
+        isPlayingRandomWaypointIdle = false;
+        lastRandomIdleType = -1;
+        currentContinuousLoop = false;
+        currentIdleLoopCount = 1;
+        enteredIdleAnimState = false;
+        idleAnimSafetyTimer = 0f;
+
+        // Reset sleep and toilet states.
+        pendingSleepAfterWait = false;
+        pendingPeeAfterWait = false;
+        isSleeping = false;
+        sleepTimer = 0f;
+        isWakingUpFromSleep = false;
+        wakeupTimer = 0f;
+        enteredGetupState = false;
+        pendingPeeAfterWakeUp = false;
+        isApproachingLitterBox = false;
+        isPeeing = false;
+        peeTimer = 0f;
+        nextPeeTimer = Random.Range(minPeeInterval, maxPeeInterval);
+
+        // Reset ball interaction states.
+        isChasing = false;
+        isCarryingBall = false;
+        isHeldByPlayer = false;
+        wasApproachingHeldBall = false;
+        pickupCooldownTimer = 0f;
+        throwDetectionTimer = 0f;
+        chaseTimeoutTimer = 0f;
+        isSadIdle = false;
+        sadIdleTimer = 0f;
+        sadLookTarget = Vector3.zero;
+
+        // Reset hunger and eating.
+        isHungry = true;
+        isBeggingForFood = false;
+        hungryBegDelayTimer = Random.Range(minHungerCooldown, maxHungerCooldown);
+        hungerTimer = 0f;
+        isApproachingBowl = false;
+        isEating = false;
+        eatTimer = 0f;
+        currentEatDuration = minEatDuration;
+
+        // Reset petting and whistle states.
+        isBeingPetted = false;
+        wasBeingPetted = false;
+        isCalledByWhistle = false;
+        isAlertingOnWhistle = false;
+        whistleAlertTimer = 0f;
+        isWaitingAtWhistle = false;
+        whistleTimer = 0f;
+
+        // Restore the dog's original position.
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+            agent.Warp(initialPosition);
+            agent.velocity = Vector3.zero;
+            agent.speed = walkSpeed;
+            agent.isStopped = false;
+        }
+        else
+        {
+            transform.position = initialPosition;
+        }
+
+        transform.rotation = initialRotation;
+
+        // Restore the normal animation.
+        if (animator != null)
+        {
+            animator.SetBool("IsEating", false);
+            animator.SetBool("IsSleeping", false);
+            animator.SetBool("IsCarryingBall", false);
+            animator.SetBool("IsMoving", false);
+            animator.SetInteger("IdleType", 0);
+            animator.SetFloat("Vert", 0f);
+            animator.SetFloat("State", 0f);
+        }
+
+        // Start the patrol again from the first waypoint.
+        if (agent != null && agent.isOnNavMesh &&
+            waypoints != null && waypoints.Length > 0 &&
+            waypoints[0] != null)
+        {
+            MoveToCurrentWaypoint();
+        }
+
+        Debug.Log($"{gameObject.name} has been reset.");
     }
 }
