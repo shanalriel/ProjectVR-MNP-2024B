@@ -25,13 +25,23 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "CapturePhoto",
+                    "type": "Button",
+                    "id": "cbed129d-a205-471b-9820-0e6ed46daf4d",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
                 {
                     "name": "",
                     "id": "42369d65-739c-46b8-a0d2-8e0e03f1d0b0",
-                    "path": "<XRController>{RightHand}/{PrimaryButton}",
+                    "path": "<XRController>{LeftHand}/{GripButton}",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -42,8 +52,8 @@
                 {
                     "name": "",
                     "id": "fd2724e9-9d15-4776-b5e3-b5dc84d220c0",
-                    "path": "<Keyboard>/t",
-                    "interactions": "",
+                    "path": "<XRController>{LeftHand}/{PrimaryButton}",
+                    "interactions": "Hold",
                     "processors": "",
                     "groups": "",
                     "action": "Preview trigger",
@@ -52,12 +62,12 @@
                 },
                 {
                     "name": "",
-                    "id": "4ce056ca-c186-4127-a57d-37b4b2b8f3fa",
-                    "path": "<XRController>{RightHand}/{TriggerButton}",
+                    "id": "02884aa3-41c3-48db-97a0-29668eef6dc0",
+                    "path": "<XRController>{LeftHand}/{PrimaryButton}",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Preview trigger",
+                    "action": "CapturePhoto",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

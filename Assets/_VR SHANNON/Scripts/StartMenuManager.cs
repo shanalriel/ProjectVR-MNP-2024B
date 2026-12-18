@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class StartMenuManager : MonoBehaviour
 {
@@ -10,7 +9,29 @@ public class StartMenuManager : MonoBehaviour
     [SerializeField] private GameObject controllerPanel;
     [SerializeField] private GameObject creditsPanel;
 
-    // Show Main Menu
+    [Header("Gameplay")]
+    [SerializeField] private GameObject[] gameplayObjects;
+    [SerializeField] private Behaviour[] gameplayBehaviours;
+
+    private void Start()
+    {
+        ShowMainMenu();
+
+        // Hide gameplay objects until Play is pressed.
+        foreach (GameObject obj in gameplayObjects)
+        {
+            if (obj != null)
+                obj.SetActive(false);
+        }
+
+        // Disable gameplay scripts until Play is pressed.
+        foreach (Behaviour behaviour in gameplayBehaviours)
+        {
+            if (behaviour != null)
+                behaviour.enabled = false;
+        }
+    }
+
     public void ShowMainMenu()
     {
         mainMenuPanel.SetActive(true);
@@ -19,7 +40,6 @@ public class StartMenuManager : MonoBehaviour
         creditsPanel.SetActive(false);
     }
 
-    // Show Options
     public void ShowOptions()
     {
         mainMenuPanel.SetActive(false);
@@ -28,7 +48,6 @@ public class StartMenuManager : MonoBehaviour
         creditsPanel.SetActive(false);
     }
 
-    // Show Controller Guide
     public void ShowController()
     {
         mainMenuPanel.SetActive(false);
@@ -37,7 +56,6 @@ public class StartMenuManager : MonoBehaviour
         creditsPanel.SetActive(false);
     }
 
-    // Show Credits
     public void ShowCredits()
     {
         mainMenuPanel.SetActive(false);
@@ -46,13 +64,53 @@ public class StartMenuManager : MonoBehaviour
         creditsPanel.SetActive(true);
     }
 
-    // Load Main Scene
-    public void PlayGame()
+
+    public void ReturnToStartMenu()
     {
-        SceneManager.LoadScene("LowPolyVR");
+        // Hide gameplay objects.
+        foreach (GameObject obj in gameplayObjects)
+        {
+            if (obj != null)
+                obj.SetActive(false);
+        }
+
+        // Disable gameplay behaviours.
+        foreach (Behaviour behaviour in gameplayBehaviours)
+        {
+            if (behaviour != null)
+                behaviour.enabled = false;
+        }
+
+        // Display the Start Menu.
+        ShowMainMenu();
+
+        Debug.Log("Start Menu opened!");
+
     }
 
-    // Quit Application
+
+    public void PlayGame()
+    {
+        mainMenuPanel.SetActive(false);
+        optionsPanel.SetActive(false);
+        controllerPanel.SetActive(false);
+        creditsPanel.SetActive(false);
+
+        foreach (GameObject obj in gameplayObjects)
+        {
+            if (obj != null)
+                obj.SetActive(true);
+        }
+
+        foreach (Behaviour behaviour in gameplayBehaviours)
+        {
+            if (behaviour != null)
+                behaviour.enabled = true;
+        }
+
+        Debug.Log("Gameplay started!");
+    }
+
     public void QuitGame()
     {
         Application.Quit();

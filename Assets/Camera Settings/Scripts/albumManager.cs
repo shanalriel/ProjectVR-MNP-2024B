@@ -11,13 +11,17 @@ public class AlbumManager : MonoBehaviour
     [Header("Environment Album Settings")]
     public int maxEnvironmentPhotos = 12;
 
-    private string albumFolder =
-        @"D:\Git\ProjectVR-MNP-2024B\Assets\Camera Settings\CameraSystem\AnimalAlbum";
-
     private const string ENVIRONMENT = "Environment";
+
+    private string albumFolder;
 
     void Awake()
     {
+        albumFolder = Path.Combine(
+            Application.persistentDataPath,
+            "AnimalAlbum"
+        );
+
         Directory.CreateDirectory(albumFolder);
 
         Debug.Log("Album location: " + albumFolder);

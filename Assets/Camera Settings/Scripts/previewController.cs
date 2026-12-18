@@ -8,6 +8,7 @@ public class PreviewController : MonoBehaviour
 {
     [Header("References")]
     public PolaroidPrinter polaroidPrinter;
+    public CameraController cameraController;
     public InputActionReference previewTriggerAction;
 
     [Header("Preview UI")]
@@ -26,6 +27,10 @@ public class PreviewController : MonoBehaviour
     private bool canPreview = false;
     private bool isPreviewOpen = false;
     private bool isDropping = false;
+
+    // Prevents the same X press from capturing
+    // a photo and opening its preview.
+    private bool waitingForRelease = false;
 
     private Sprite previewSprite;
     private Texture2D previewTexture;
@@ -53,21 +58,57 @@ public class PreviewController : MonoBehaviour
             holdPreviewUI.SetActive(false);
 
         if (polaroidPrinter == null)
-            Debug.LogError("Polaroid Printer belum dihubungkan!");
+            Debug.LogError("Polaroid Printer is not assigned!");
+
+        if (cameraController == null)
+            Debug.LogError("Camera Controller is not assigned!");
 
         if (previewTriggerAction == null)
-            Debug.LogError("Preview Trigger Action belum dihubungkan!");
+            Debug.LogError("Photo Action is not assigned!");
     }
 
     void Update()
     {
-        if (!canPreview ||
-            isPreviewOpen ||
-            isDropping ||
-            previewTriggerAction == null)
+        if (previewTriggerAction == null)
             return;
 
-        if (previewTriggerAction.action.IsPressed())
+        if (isPreviewOpen || isDropping)
+        {
+            holdTimer = 0f;
+            return;
+        }
+
+        var action = previewTriggerAction.action;
+
+        // No printed photo yet:
+        // A fresh X press takes a photo.
+        if (!canPreview)
+        {
+            if (action.WasPressedThisFrame())
+            {
+                waitingForRelease = true;
+                holdTimer = 0f;
+
+                if (cameraController != null)
+                    cameraController.CapturePhoto();
+            }
+
+            return;
+        }
+
+        // A photo has been printed.
+        // Require the previous X press to be released first.
+        if (waitingForRelease)
+        {
+            if (!action.IsPressed())
+                waitingForRelease = false;
+
+            holdTimer = 0f;
+            return;
+        }
+
+        // Hold X to open the preview.
+        if (action.IsPressed())
         {
             holdTimer += Time.deltaTime;
 
@@ -108,9 +149,7 @@ public class PreviewController : MonoBehaviour
 
         if (previewImage == null || previewUI == null)
         {
-            Debug.LogError(
-                "Preview UI atau Preview Image belum dihubungkan!"
-            );
+            Debug.LogError("Preview UI or Preview Image is not assigned!");
             return;
         }
 
@@ -122,7 +161,6 @@ public class PreviewController : MonoBehaviour
         int width = printedTexture.width;
         int height = printedTexture.height;
 
-        // Membuat texture khusus Preview
         previewTexture = new Texture2D(
             width,
             height,
@@ -131,18 +169,14 @@ public class PreviewController : MonoBehaviour
         );
 
         Color[] originalPixels = printedTexture.GetPixels();
-        Color[] correctedPixels =
-            new Color[originalPixels.Length];
+        Color[] correctedPixels = new Color[originalPixels.Length];
 
-        // Membalik kembali foto secara vertikal khusus Preview
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
                 int sourceIndex = y * width + x;
-
-                int targetIndex =
-                    (height - 1 - y) * width + x;
+                int targetIndex = (height - 1 - y) * width + x;
 
                 correctedPixels[targetIndex] =
                     originalPixels[sourceIndex];
@@ -172,15 +206,14 @@ public class PreviewController : MonoBehaviour
         if (!isPreviewOpen || isDropping)
             return;
 
-        // Tutup Preview
-        previewUI.SetActive(false);
+        if (previewUI != null)
+            previewUI.SetActive(false);
+
         isPreviewOpen = false;
 
-        // Sembunyikan petunjuk Hold
         if (holdPreviewUI != null)
             holdPreviewUI.SetActive(false);
 
-        // Mulai animasi jatuh langsung
         isDropping = true;
         canPreview = false;
         holdTimer = 0f;
@@ -200,10 +233,8 @@ public class PreviewController : MonoBehaviour
             );
         }
 
-        // Bersihkan foto Preview
         ClearPreviewTexture();
 
-        // Reset status
         canPreview = false;
         isPreviewOpen = false;
         isDropping = false;

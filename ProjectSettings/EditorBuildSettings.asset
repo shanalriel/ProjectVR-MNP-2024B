@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/FINAL/MainScene.unity
-    guid: b38bf85732f85874893ecf647debaf32
+    path: Assets/Scenes/FINAL/MainScene 1.unity
+    guid: eb5dfecfb9d38384da8b1ac453f067b8
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 6f5d9a2a358a4904e801522a1e3deb3a, type: 2}

@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 
 public class GameManager : MonoBehaviour
@@ -12,6 +11,14 @@ public class GameManager : MonoBehaviour
     public GameObject optionsPanel;
     public GameObject controllerPanel;
     public GameObject galleryPanel;
+
+    [Header("Start Menu")]
+    public GameObject startMenuCanvas;
+    public StartMenuManager startMenuManager;
+
+    [Header("Player Reset")]
+    public Transform xrOrigin;
+    public Transform startingPosition;
 
     [Header("XR Input")]
     public InputActionReference leftMenuButton;
@@ -25,7 +32,15 @@ public class GameManager : MonoBehaviour
     [Header("Gameplay Components")]
     public Behaviour[] gameplayComponents;
 
+    [Header("Animal Animations")]
+    public Animator[] animalAnimators;
+
+    [Header("Animal Sounds")]
+    public AudioSource[] animalAudioSources;
+
     private bool isPaused = false;
+
+    private CharacterController characterController;
 
     private void Awake()
     {
@@ -36,6 +51,12 @@ public class GameManager : MonoBehaviour
         }
 
         Instance = this;
+
+        if (xrOrigin != null)
+        {
+            characterController =
+                xrOrigin.GetComponent<CharacterController>();
+        }
     }
 
     private void OnEnable()
@@ -52,7 +73,15 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
-        ResumeGame();
+        // Application starts in the Start Menu.
+        isPaused = false;
+
+        SetGameplayEnabled(false);
+        SetAnimalAnimationsPaused(true);
+        SetAnimalAudioPaused(true);
+
+        if (pauseCanvas != null)
+            pauseCanvas.gameObject.SetActive(false);
     }
 
     private void OnMenuPressed(InputAction.CallbackContext context)
@@ -96,14 +125,69 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void SetAnimalAnimationsPaused(bool paused)
+    {
+        foreach (Animator animator in animalAnimators)
+        {
+            if (animator != null)
+                animator.speed = paused ? 0f : 1f;
+        }
+    }
+
+    private void SetAnimalAudioPaused(bool paused)
+    {
+        foreach (AudioSource audioSource in animalAudioSources)
+        {
+            if (audioSource == null)
+                continue;
+
+            if (paused)
+                audioSource.Pause();
+            else
+                audioSource.UnPause();
+        }
+    }
+
+    public void ResetPlayerPosition()
+    {
+        if (xrOrigin == null || startingPosition == null)
+        {
+            Debug.LogWarning(
+                "XR Origin or Starting Position is not assigned!"
+            );
+            return;
+        }
+
+        // Temporarily disable Character Controller.
+        if (characterController != null)
+            characterController.enabled = false;
+
+        // Reset XR Origin position and rotation.
+        xrOrigin.SetPositionAndRotation(
+            startingPosition.position,
+            startingPosition.rotation
+        );
+
+        // Re-enable Character Controller.
+        if (characterController != null)
+            characterController.enabled = true;
+
+        Debug.Log("Player returned to starting position!");
+    }
+
     public void PauseGame()
     {
         isPaused = true;
 
         SetGameplayEnabled(false);
+        SetAnimalAnimationsPaused(true);
+        SetAnimalAudioPaused(true);
 
-        pauseCanvas.gameObject.SetActive(true);
-        PositionCanvas();
+        if (pauseCanvas != null)
+        {
+            pauseCanvas.gameObject.SetActive(true);
+            PositionCanvas();
+        }
 
         pausePanel.SetActive(true);
         optionsPanel.SetActive(false);
@@ -116,13 +200,16 @@ public class GameManager : MonoBehaviour
         isPaused = false;
 
         SetGameplayEnabled(true);
+        SetAnimalAnimationsPaused(false);
+        SetAnimalAudioPaused(false);
 
         pausePanel.SetActive(false);
         optionsPanel.SetActive(false);
         controllerPanel.SetActive(false);
         galleryPanel.SetActive(false);
 
-        pauseCanvas.gameObject.SetActive(false);
+        if (pauseCanvas != null)
+            pauseCanvas.gameObject.SetActive(false);
     }
 
     public void OpenOptions()
@@ -153,8 +240,32 @@ public class GameManager : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
-        SetGameplayEnabled(true);
-        SceneManager.LoadScene("Start Scene");
+        isPaused = false;
+
+        // Stop gameplay systems.
+        SetGameplayEnabled(false);
+        SetAnimalAnimationsPaused(true);
+        SetAnimalAudioPaused(true);
+
+        // Close pause menu.
+        if (pauseCanvas != null)
+            pauseCanvas.gameObject.SetActive(false);
+
+        // Reset player to original spawn position.
+        ResetPlayerPosition();
+
+        // Activate Start Menu Canvas.
+        if (startMenuCanvas != null)
+            startMenuCanvas.SetActive(true);
+
+        // Tell StartMenuManager to hide gameplay objects
+        // and display the Main Menu panel.
+        if (startMenuManager != null)
+            startMenuManager.ReturnToStartMenu();
+        else
+            Debug.LogWarning("StartMenuManager is not assigned!");
+
+        Debug.Log("Returned to Start Menu!");
     }
 
     public void QuitGame()

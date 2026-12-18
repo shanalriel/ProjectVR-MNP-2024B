@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using System;
 
 public class AnimalDetector : MonoBehaviour
 {
@@ -15,55 +16,42 @@ public class AnimalDetector : MonoBehaviour
             return null;
         }
 
-        // Membuat ray dari tengah pandangan kamera
         Ray ray = photoCamera.ViewportPointToRay(
             new Vector3(0.5f, 0.5f, 0f)
         );
 
-        // Memeriksa collider pertama yang terkena ray
-        if (Physics.Raycast(
+        RaycastHit[] hits = Physics.RaycastAll(
             ray,
-            out RaycastHit hit,
-            detectionDistance
-        ))
+            detectionDistance,
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        Array.Sort(hits, (a, b) =>
+            a.distance.CompareTo(b.distance)
+        );
+
+        Debug.Log("Jumlah collider terkena: " + hits.Length);
+
+        foreach (RaycastHit hit in hits)
         {
             Debug.Log("Collider terkena: " + hit.collider.name);
-            Debug.Log("Tag collider: " + hit.collider.tag);
 
             Transform current = hit.collider.transform;
 
-            // Mencari objek induk yang memiliki Tag Animal
             while (current != null)
             {
-                Debug.Log(
-                    "Memeriksa objek: " + current.name +
-                    " | Tag: " + current.tag
-                );
-
                 if (current.CompareTag("Animal"))
                 {
-                    Debug.Log(
-                        "HEWAN TERDETEKSI: " + current.name
-                    );
-
+                    Debug.Log("HEWAN TERDETEKSI: " + current.name);
                     return current;
                 }
 
                 current = current.parent;
             }
-
-            Debug.LogWarning(
-                "Collider terkena, tetapi tidak menemukan Tag Animal di parent-nya."
-            );
-        }
-        else
-        {
-            Debug.LogWarning(
-                "Raycast tidak mengenai collider apa pun!"
-            );
         }
 
-        Debug.Log("Tidak ada hewan yang terdeteksi.");
+        Debug.LogWarning("Tidak ada hewan yang terdeteksi. Foto akan masuk Environment.");
         return null;
     }
 }

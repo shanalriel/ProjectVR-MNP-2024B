@@ -2,9 +2,16 @@
 using UnityEngine;
 using UnityEngine.UI;
 using System.IO;
+using System.Collections;
 
 public class AlbumUIController : MonoBehaviour
 {
+    [Header("Main Menu")]
+    public GameObject mainMenuPanel;
+
+    [Header("Gallery Root")]
+    public GameObject galleryRootPanel;
+
     [Header("Album Manager")]
     public AlbumManager albumManager;
 
@@ -34,7 +41,7 @@ public class AlbumUIController : MonoBehaviour
         "Tuxedo",
         "Rahmat",
         "Sigit Blender",
-        "Kyo Sohma",
+        "Kyo Shoma",
         "Kitty",
         "CalicoJun"
     };
@@ -79,28 +86,42 @@ public class AlbumUIController : MonoBehaviour
     // =========================
     // OPEN / CLOSE ALBUM
     // =========================
-
-    public void OpenAlbumMenu()
+    public void OpenGalleryDirectly()
     {
-        isEnvironmentMode = false;
+        // Activate Gallery first
+        if (galleryRootPanel != null)
+            galleryRootPanel.SetActive(true);
 
-        albumPick.SetActive(true);
-        albumView.SetActive(false);
+        // Start coroutine AFTER activating Gallery
+        StartCoroutine(OpenGalleryRoutine());
+    }
+
+    private IEnumerator OpenGalleryRoutine()
+    {
+        // Wait for Gallery's Start() function to finish
+        yield return null;
+
+        isEnvironmentMode = false;
+        currentAnimalIndex = 0;
+
+        // Hide Main Menu
+        if (mainMenuPanel != null)
+            mainMenuPanel.SetActive(false);
+
+        // Hide animal selection
+        if (albumPick != null)
+            albumPick.SetActive(false);
+
+        // Show actual album layout
+        if (albumView != null)
+            albumView.SetActive(true);
 
         ClosePhotoPreview();
+
+        DisplayCurrentAnimal();
+
+        Debug.Log("Gallery opened successfully!");
     }
-
-    public void OpenEnvironmentAlbum()
-    {
-        isEnvironmentMode = true;
-        environmentPageIndex = 0;
-
-        albumPick.SetActive(false);
-        albumView.SetActive(true);
-
-        DisplayCurrentEnvironmentPage();
-    }
-
     public void CloseAlbum()
     {
         ClosePhotoPreview();
@@ -109,14 +130,29 @@ public class AlbumUIController : MonoBehaviour
         albumView.SetActive(false);
     }
 
+    public void OpenEnvironmentAlbum()
+    {
+        isEnvironmentMode = true;
+        environmentPageIndex = 0;
+
+        if (galleryRootPanel != null)
+            galleryRootPanel.SetActive(true);
+
+        if (albumPick != null)
+            albumPick.SetActive(false);
+
+        if (albumView != null)
+            albumView.SetActive(true);
+
+        ClosePhotoPreview();
+
+        DisplayCurrentEnvironmentPage();
+
+        Debug.Log("Environment Album opened!");
+    }
+
     public void BackToAnimalSelection()
     {
-        if (isEnvironmentMode)
-        {
-            CloseAlbum();
-            return;
-        }
-
         ClosePhotoPreview();
 
         albumView.SetActive(false);
@@ -292,17 +328,42 @@ public class AlbumUIController : MonoBehaviour
     // LOAD PHOTO
     // =========================
 
+
     void LoadPhotoIntoSlot(int slotIndex, string photoPath)
     {
-        if (photoSlots[slotIndex] == null)
-            return;
-
-        byte[] imageData = File.ReadAllBytes(photoPath);
-
-        Texture2D texture = new Texture2D(2, 2);
-
-        if (texture.LoadImage(imageData))
+        if (slotIndex < 0 || slotIndex >= photoSlots.Length)
         {
+            Debug.LogError("Invalid photo slot index: " + slotIndex);
+            return;
+        }
+
+        if (photoSlots[slotIndex] == null)
+        {
+            Debug.LogError("Photo Slot " + slotIndex + " is not assigned!");
+            return;
+        }
+
+        try
+        {
+            if (!File.Exists(photoPath))
+            {
+                Debug.LogError("Photo file does not exist: " + photoPath);
+                return;
+            }
+
+            byte[] imageData = File.ReadAllBytes(photoPath);
+
+            Texture2D texture = new Texture2D(
+                2, 2, TextureFormat.RGBA32, false
+            );
+
+            if (!texture.LoadImage(imageData))
+            {
+                Debug.LogError("Failed to load image: " + photoPath);
+                Destroy(texture);
+                return;
+            }
+
             Sprite newSprite = Sprite.Create(
                 texture,
                 new Rect(0, 0, texture.width, texture.height),
@@ -312,12 +373,17 @@ public class AlbumUIController : MonoBehaviour
             loadedSprites[slotIndex] = newSprite;
             currentPhotoPaths[slotIndex] = photoPath;
 
-            photoSlots[slotIndex].sprite = newSprite;
-            photoSlots[slotIndex].enabled = true;
-            photoSlots[slotIndex].preserveAspect = true;
+            Image targetImage = photoSlots[slotIndex];
+
+            targetImage.gameObject.SetActive(true);
+            targetImage.sprite = newSprite;
+            targetImage.enabled = true;
+            targetImage.color = Color.white;
+            targetImage.type = Image.Type.Simple;
+            targetImage.preserveAspect = true;
 
             Button slotButton =
-                photoSlots[slotIndex].GetComponent<Button>();
+                targetImage.GetComponent<Button>();
 
             if (slotButton != null)
             {
@@ -330,11 +396,19 @@ public class AlbumUIController : MonoBehaviour
 
                 slotButton.interactable = true;
             }
+
+            Debug.Log(
+                "PHOTO DISPLAY SUCCESS! Slot: " + slotIndex +
+                " | Size: " + texture.width + "x" + texture.height +
+                " | Path: " + photoPath
+            );
         }
-        else
+        catch (System.Exception e)
         {
-            Destroy(texture);
-            Debug.LogWarning("Gagal membaca foto: " + photoPath);
+            Debug.LogError(
+                "PHOTO DISPLAY ERROR: " + photoPath +
+                "\n" + e.Message
+            );
         }
     }
 

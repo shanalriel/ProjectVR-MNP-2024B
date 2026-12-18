@@ -5007,7 +5007,6 @@ MonoBehaviour:
   albumFullUI: {fileID: 1474948813}
   albumFullText: {fileID: 730085122}
   albumManager: {fileID: 143546077}
-  kittyEasterEgg: {fileID: 1863519179}
   polaroidPrinter: {fileID: 143546074}
   animalDetector: {fileID: 143546076}
   sigitAnimator: {fileID: 1726210714}
@@ -5045,6 +5044,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PreviewController
   polaroidPrinter: {fileID: 143546074}
+  cameraController: {fileID: 0}
   previewTriggerAction: {fileID: 4927667023949214328, guid: 31ca68b0e83151b4a99d094962ebedf1, type: 3}
   previewUI: {fileID: 1070333656}
   previewImage: {fileID: 1903802247}
@@ -13953,6 +13953,7 @@ MonoBehaviour:
   sleepBlinkSpeed: 400
   canPlayWithBall: 0
   dedicatedBall: {fileID: 0}
+  dedicatedBalls: []
   pawPoint: {fileID: 0}
   ballPawOffset: {x: 0, y: 0, z: 0}
   keepBallOnGroundWhilePlaying: 1
@@ -13967,6 +13968,8 @@ MonoBehaviour:
   jumpOnOffMeshLink: 1
   foodBowl: {fileID: 0}
   eatStopDistance: 0.85
+  startHungry: 1
+  initialHungerDelay: 0
   minEatDuration: 5
   maxEatDuration: 10
   waitingFoodIdleType: 0
@@ -18677,7 +18680,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 143546072}
-  - {fileID: 897549267}
   - {fileID: 576134907}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -23875,6 +23877,7 @@ MonoBehaviour:
   sleepBlinkSpeed: 400
   canPlayWithBall: 1
   dedicatedBall: {fileID: 0}
+  dedicatedBalls: []
   pawPoint: {fileID: 1736093292}
   ballPawOffset: {x: 0, y: 0, z: 0}
   keepBallOnGroundWhilePlaying: 1
@@ -23889,6 +23892,8 @@ MonoBehaviour:
   jumpOnOffMeshLink: 1
   foodBowl: {fileID: 0}
   eatStopDistance: 0.85
+  startHungry: 1
+  initialHungerDelay: 0
   minEatDuration: 5
   maxEatDuration: 10
   waitingFoodIdleType: 0
@@ -24691,8 +24696,8 @@ MonoBehaviour:
 
     Album (nama hewan) Full!'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 1aa8df9d880da4e43a03c83e040e8c86, type: 2}
-  m_sharedMaterial: {fileID: -3025856484513138195, guid: 1aa8df9d880da4e43a03c83e040e8c86, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -34675,7 +34680,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 582437824}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &897549268
 MonoBehaviour:
@@ -39354,8 +39359,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Foto telah berhasil di simpan!
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 1aa8df9d880da4e43a03c83e040e8c86, type: 2}
-  m_sharedMaterial: {fileID: -3025856484513138195, guid: 1aa8df9d880da4e43a03c83e040e8c86, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -74451,6 +74456,7 @@ MonoBehaviour:
   sleepBlinkSpeed: 400
   canPlayWithBall: 0
   dedicatedBall: {fileID: 0}
+  dedicatedBalls: []
   pawPoint: {fileID: 0}
   ballPawOffset: {x: 0, y: 0, z: 0}
   keepBallOnGroundWhilePlaying: 1
@@ -74465,6 +74471,8 @@ MonoBehaviour:
   jumpOnOffMeshLink: 1
   foodBowl: {fileID: 0}
   eatStopDistance: 0.85
+  startHungry: 1
+  initialHungerDelay: 0
   minEatDuration: 5
   maxEatDuration: 10
   waitingFoodIdleType: 0
@@ -84652,3 +84660,4 @@ SceneRoots:
   - {fileID: 582437824}
   - {fileID: 1097041487}
   - {fileID: 650654105}
+  - {fileID: 897549267}

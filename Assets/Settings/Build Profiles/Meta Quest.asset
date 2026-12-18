@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-5113287064834212256
+--- !u!114 &-5272168211475958071
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -33,7 +33,7 @@ MonoBehaviour:
   m_Subtarget: 0
   m_PlatformId: 80657fe557de4d17822398b3a01b8c9e
   m_PlatformBuildProfile:
-    rid: 6617307678169104578
+    rid: 9124308646612172800
   m_OverrideGlobalSceneList: 0
   m_Scenes: []
   m_HasScriptingDefines: 0
@@ -51,8 +51,8 @@ MonoBehaviour:
     - line: '|   targetDevice: 2'
     - line: '|   useOnDemandResources: 0'
     - line: '|   accelerometerFrequency: 60'
-    - line: '|   companyName: DefaultCompany'
-    - line: '|   productName: GitPractice'
+    - line: '|   companyName: NewMediaProduction'
+    - line: '|   productName: ANKU'
     - line: '|   defaultCursor: {instanceID: 0}'
     - line: '|   cursorHotspot: {x: 0, y: 0}'
     - line: '|   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b:
@@ -188,7 +188,9 @@ MonoBehaviour:
     - line: '|   visionOSBundleVersion: 1.0'
     - line: '|   tvOSBundleVersion: 1.0'
     - line: '|   bundleVersion: 0.1.0'
-    - line: '|   preloadedAssets: []'
+    - line: '|   preloadedAssets:'
+    - line: '|   - {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b,
+        type: 3}'
     - line: '|   metroInputSource: 0'
     - line: '|   wsaTransparentSwapchain: 0'
     - line: '|   m_HolographicPauseOnTrackingLoss: 1'
@@ -210,7 +212,7 @@ MonoBehaviour:
     - line: '|   androidMaxAspectRatio: 2.4'
     - line: '|   androidMinAspectRatio: 1'
     - line: '|   applicationIdentifier:'
-    - line: '|     Android: com.UnityTechnologies.com.unity.template.urpblank'
+    - line: '|     Android: com.NewMediaProductionClassB.ANKU'
     - line: '|     Standalone: com.Unity-Technologies.com.unity.template.urp-blank'
     - line: '|     iPhone: com.Unity-Technologies.com.unity.template.urp-blank'
     - line: '|   buildNumber:'
@@ -568,7 +570,10 @@ MonoBehaviour:
     - line: '|       m_Height: 720'
     - line: '|       m_Kind: 1'
     - line: '|       m_SubKind: '
-    - line: '|   m_BuildTargetBatching: []'
+    - line: '|   m_BuildTargetBatching:'
+    - line: '|   - m_BuildTarget: Android'
+    - line: '|     m_StaticBatching: 1'
+    - line: '|     m_DynamicBatching: 0'
     - line: '|   m_BuildTargetShaderSettings: []'
     - line: '|   m_BuildTargetGraphicsJobs: []'
     - line: '|   m_BuildTargetGraphicsJobMode: []'
@@ -870,9 +875,25 @@ MonoBehaviour:
     - line: '|   webWasm2023: 0'
     - line: '|   webEnableSubmoduleStrippingCompatibility: 0'
     - line: '|   scriptingDefineSymbols:'
-    - line: '|     Android: USE_INPUT_SYSTEM_POSE_CONTROL;USE_STICK_CONTROL_THUMBSTICKS'
-    - line: '|     Standalone: USE_INPUT_SYSTEM_POSE_CONTROL;USE_STICK_CONTROL_THUMBSTICKS'
-    - line: '|     Windows Store Apps: USE_INPUT_SYSTEM_POSE_CONTROL;USE_STICK_CONTROL_THUMBSTICKS'
+    - line: '|     Android: USE_INPUT_SYSTEM_POSE_CONTROL;USE_STICK_CONTROL_THUMBSTICKS;UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     EmbeddedLinux: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     GameCoreScarlett: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     GameCoreXboxOne: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     Kepler: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     LinuxHeadlessSimulation: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     Nintendo Switch: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     Nintendo Switch 2: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     PS4: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     PS5: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     QNX: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     Server: UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     Standalone: USE_INPUT_SYSTEM_POSE_CONTROL;USE_STICK_CONTROL_THUMBSTICKS;UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     VisionOS: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     WebGL: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     Windows Store Apps: USE_INPUT_SYSTEM_POSE_CONTROL;USE_STICK_CONTROL_THUMBSTICKS;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     XboxOne: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     iPhone: UNITY_MCP_READY;UNITY_MCP_DEPS_63'
+    - line: '|     tvOS: UNITY_POST_PROCESSING_STACK_V2;UNITY_MCP_READY;UNITY_MCP_DEPS_63'
     - line: '|   additionalCompilerArguments: {}'
     - line: '|   platformArchitecture: {}'
     - line: '|   scriptingBackend:'
@@ -993,7 +1014,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 6617307678169104578
+    - rid: 9124308646612172800
       type: {class: AndroidPlatformBuildSettings, ns: UnityEditor.Android, asm: UnityEditor.Android.Extensions}
       data:
         m_Development: 0
@@ -1021,3 +1042,23 @@ MonoBehaviour:
         m_BuildAppBundle: 0
         m_IPAddressToConnect: 
         m_SymlinkSources: 0
+--- !u!114 &4621812512269585924
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 15012, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: BuildAutomationSettings
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.Build.Profile.BuildAutomationSettings
+  m_OperatingSystemValue: 
+  m_OperatingSystemFamily: 
+  m_XcodeVersion: 
+  m_AndroidSdkVersion: 
+  m_UnityArchitecture: 
+  m_MachineTypeId: 
+  m_CredentialsId: 
+  m_BuildTarget: 13
